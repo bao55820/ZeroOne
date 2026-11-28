@@ -1,0 +1,32 @@
+{{define "cat_add.html"}}
+{{ template "header.html" dict "title" "新建专栏" "active" "cat_add" }}
+<div class="page-header"><div class="page-header-title"><p>创建一个专栏，并可选择挂载到某个顶部导航之下。</p></div><div class="page-header-actions"><a href="/admin/cat/list" class="btn btn-secondary">返回列表</a></div></div>
+<div class="card"><form id="catForm">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="form-group"><label class="form-label">专栏名称 <span class="text-danger">*</span></label><input type="text" name="name" class="form-control" placeholder="例如：Go 进阶、架构设计..." required></div>
+            <div class="form-group"><label class="form-label">专栏介绍（可选）</label><textarea name="desc" class="form-control" rows="4" placeholder="简短介绍这个专栏的内容主题..."></textarea><div class="form-text">将展示在前台专栏页顶部。</div></div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-group"><label class="form-label">所属顶部导航</label>
+                <select name="nav_id" class="form-control custom-select">
+                    <option value="0">不挂载（独立专栏）</option>
+                    {{range .navs}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+                </select>
+                <div class="form-text">选择后该专栏会出现在对应顶部导航的下拉中。</div>
+            </div>
+            <div class="form-group"><label class="form-label">排序权重</label><input type="number" name="sort" class="form-control" value="0"><div class="form-text">数字越大越靠前。</div></div>
+        </div>
+    </div>
+    <div class="pt-3 border-top d-flex justify-content-end" style="gap:10px;"><a href="/admin/cat/list" class="btn btn-secondary">取消</a><button type="button" onclick="submitCategory()" class="btn btn-primary">保存</button></div>
+</form></div>
+{{ template "footer.html" . }}
+<script>
+function submitCategory() {
+    const name = document.querySelector('input[name="name"]').value;
+    if(!name.trim()) return Swal.fire('提示', '请输入专栏名称', 'warning');
+    const formData = new FormData(document.getElementById('catForm'));
+    AdminCommon.request('/admin/api/category/create', 'POST', formData).then(res => { if(res.code === 200) Swal.fire({ title: '成功', text: '专栏已创建', icon: 'success', showConfirmButton: false, timer: 1200 }).then(() => location.href = '/admin/cat/list'); else Swal.fire('失败', res.msg, 'error'); });
+}
+</script>
+{{end}}

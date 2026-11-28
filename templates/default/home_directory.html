@@ -1,0 +1,82 @@
+{{define "default/home_directory.html"}}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>分类与标签 · {{.SiteName}}</title>
+    {{template "default/head_meta.html" .}}
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/style.css"}}">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/home.css"}}">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/home-motion.css"}}?v=20261127-clean-covers">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/taxonomy-directory.css"}}?v=20261126-night-colors">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/reading-sidebar.css"}}?v=20261127-clean-covers">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/pagination.css"}}?v=20261126-soft-selection">
+</head>
+<body class="journal-cards taxonomy-page">
+{{template "default/nav.html" dict "setting" .setting "active" "categories" "navMenu" .navMenu "SiteName" .SiteName}}
+{{$groupCount := 0}}{{$columnCount := 0}}{{$otherCount := 0}}{{$otherArticles := 0}}
+    {{range .navMenu}}
+        {{$count := 0}}
+        {{range .Columns}}{{if gt .ArticleCount 0}}{{$count = add $count 1}}{{end}}{{end}}
+        {{if gt $count 0}}{{$groupCount = add $groupCount 1}}{{$columnCount = add $columnCount $count}}{{end}}
+    {{end}}
+    {{range .homeColumns}}{{if and (eq .NavID 0) (gt .ArticleCount 0)}}{{$otherCount = add $otherCount 1}}{{$otherArticles = add $otherArticles .ArticleCount}}{{end}}{{end}}
+    {{$columnCount = add $columnCount $otherCount}}
+<div class="taxonomy-layout">
+<main class="taxonomy-main">
+        <h1 class="directory-sr-only">分类与标签</h1>
+        <section id="categories" class="directory-panel" aria-labelledby="categories-heading">
+            <header class="directory-panel-heading">
+                <h2 id="categories-heading"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>分类与专栏</h2>
+                <small>{{$groupCount}} 个分类 · {{$columnCount}} 个专栏</small>
+            </header>
+            <div class="category-directory">
+            {{$hasGroups := false}}
+            {{range .navMenu}}
+                {{$count := 0}}{{range .Columns}}{{$count = add $count .ArticleCount}}{{end}}
+                {{if gt $count 0}}
+                    {{$hasGroups = true}}
+                    <section class="directory-group">
+                        <h3><a href="/nav/{{pathEscape .Name}}" aria-label="{{.Name}}，{{$count}} 篇文章">{{.Name}}<small>({{$count}})</small></a></h3>
+                        <nav class="directory-columns" aria-label="{{.Name}}专栏">
+                            {{range .Columns}}{{if gt .ArticleCount 0}}
+                            <a href="/column/{{pathEscape .Name}}" aria-label="{{.Name}}专栏，{{.ArticleCount}} 篇文章">{{.Name}}<small>({{.ArticleCount}})</small></a>
+                            {{end}}{{end}}
+                        </nav>
+                    </section>
+                {{end}}
+            {{end}}
+            {{$hasOther := gt $otherCount 0}}
+            {{if $hasOther}}
+            <section class="directory-group">
+                <h3>其他专栏<small>({{$otherArticles}})</small></h3>
+                <nav class="directory-columns" aria-label="其他专栏">
+                {{range .homeColumns}}{{if and (eq .NavID 0) (gt .ArticleCount 0)}}
+                    <a href="/column/{{pathEscape .Name}}" aria-label="{{.Name}}专栏，{{.ArticleCount}} 篇文章">{{.Name}}<small>({{.ArticleCount}})</small></a>
+                {{end}}{{end}}
+                </nav>
+            </section>
+            {{end}}
+            {{if and (not $hasGroups) (not $hasOther)}}<p>还没有发布内容的分类或专栏。</p>{{end}}
+            </div>
+        </section>
+        <section id="tags" class="directory-panel" aria-labelledby="tags-heading">
+            <header class="directory-panel-heading">
+                <h2 id="tags-heading"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3h7l11 11-7 7L3 10V3Z"/><circle cx="7" cy="7" r="1"/></svg>标签</h2>
+                <small>{{if .homeTags}}{{len .homeTags}}{{else}}0{{end}} 个标签</small>
+            </header>
+            <nav class="directory-tags" aria-label="标签索引">
+                {{range .homeTags}}
+                    {{$tag := .}}
+                    <a href="{{index $.homeTagURLs .ID}}"><span>{{.Name}}</span>{{if $.homeTagCounts}}<small>({{index $.homeTagCounts .ID}})</small>{{end}}{{if $.duplicateTagNames}}{{if index $.duplicateTagNames .Name}}{{if eq .CategoryID 0}}<small class="tag-scope">全局</small>{{else}}{{range $.homeColumns}}{{if eq .ID $tag.CategoryID}}<small class="tag-scope">{{.Name}}</small>{{end}}{{end}}{{end}}{{end}}{{end}}</a>
+                {{else}}<p>还没有文章标签。</p>{{end}}
+            </nav>
+        </section>
+</main>
+{{template "default/home_sidebar.html" .}}
+</div>
+{{template "default/footer.html" dict "setting" .setting "quietBackground" true}}
+</body>
+</html>
+{{end}}

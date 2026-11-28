@@ -1,0 +1,17 @@
+/* Shared tab appearance for article states and classification scopes. */
+.post-tabs,.setting-tabs { display:flex; align-items:flex-end; gap:4px; border-bottom:1px solid var(--admin-edge); margin:0 0 16px; padding:2px 4px 0; overflow-x:auto; scrollbar-width:thin; }
+.post-tabs .post-tab,.setting-tabs .setting-tab {
+    display:inline-flex; align-items:center; gap:6px; flex-shrink:0;
+    padding:10px 18px; margin-bottom:-1px;
+    font-size:14px; font-weight:600; color:var(--text-secondary); line-height:1.5; white-space:nowrap;
+    background:transparent; border:1px solid transparent; border-bottom:2px solid transparent;
+    border-radius:8px 8px 0 0;
+    text-decoration:none; cursor:pointer; transition:color .18s ease,background .18s ease;
+}
+.post-tabs .post-tab:hover,.setting-tabs .setting-tab:hover { color:var(--admin-accent-text); background:var(--primary-light); }
+.post-tabs .post-tab.active,.setting-tabs .setting-tab[aria-selected="true"] { color:var(--admin-accent-text); background:#fff; border-color:var(--admin-edge); border-bottom-color:#fff; position:relative; }
+.post-tabs .post-tab.active::after,.setting-tabs .setting-tab[aria-selected="true"]::after { content:''; position:absolute; left:12px; right:12px; bottom:0; height:2px; background:var(--admin-blue) var(--admin-accent); border-radius:2px; }
+.post-tabs .post-tab .tab-count { display:inline-block; min-width:20px; padding:0 6px; height:18px; line-height:18px; text-align:center; font-size:12px; font-weight:600; color:var(--text-secondary); background:#e2e8f0; border-radius:9px; }
+.post-tabs .post-tab.active .tab-count { color:#fff; background:var(--admin-blue); }
+.post-tabs .post-tab:focus-visible,.setting-tabs .setting-tab:focus-visible { outline:2px solid var(--admin-blue); outline-offset:-3px; }
+@media(prefers-reduced-motion:reduce) { .post-tabs .post-tab,.setting-tabs .setting-tab { transition:none; } }

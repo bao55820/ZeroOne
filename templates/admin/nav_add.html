@@ -1,0 +1,22 @@
+{{define "nav_add.html"}}
+{{ template "header.html" dict "title" "新建顶部导航" "active" "nav_add" }}
+<div class="page-header"><div class="page-header-title"><p>创建一个顶部导航容器，用于在前台顶栏分组展示专栏。</p></div><div class="page-header-actions"><a href="/admin/nav/list" class="btn btn-secondary">返回列表</a></div></div>
+<div class="card">
+    <form id="navForm">
+        <div class="form-group"><label class="form-label">导航名称 <span class="text-danger">*</span></label><input type="text" name="name" class="form-control" placeholder="例如：技术专栏、产品思考..." required><div class="form-text">显示在前台顶部导航栏。</div></div>
+        <div class="form-group"><label class="form-label">排序权重</label><input type="number" name="sort" class="form-control" value="0"><div class="form-text">数字越大越靠前。</div></div>
+        <div class="form-group"><div class="custom-control custom-checkbox"><input type="checkbox" class="custom-control-input" id="showInNav" name="show" value="true" checked><label class="custom-control-label" for="showInNav">在前台顶部导航栏展示</label></div></div>
+        <div class="pt-3 border-top d-flex justify-content-end" style="gap:10px;"><a href="/admin/nav/list" class="btn btn-secondary">取消</a><button type="button" onclick="submitNav()" class="btn btn-primary">保存</button></div>
+    </form>
+</div>
+{{ template "footer.html" . }}
+<script>
+function submitNav() {
+    const name = document.querySelector('input[name="name"]').value;
+    if(!name.trim()) return Swal.fire('提示', '请输入导航名称', 'warning');
+    const formData = new FormData(document.getElementById('navForm'));
+    if(!document.getElementById('showInNav').checked) formData.set('show', 'false');
+    AdminCommon.request('/admin/api/nav/create', 'POST', formData).then(res => { if(res.code === 200) Swal.fire({ title: '成功', text: '导航已创建', icon: 'success', showConfirmButton: false, timer: 1200 }).then(() => location.href = '/admin/nav/list'); else Swal.fire('失败', res.msg, 'error'); });
+}
+</script>
+{{end}}

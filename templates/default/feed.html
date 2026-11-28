@@ -1,0 +1,16 @@
+{{define "default/feed.html"}}
+<div class="feed-batch" data-next="{{.feedNext}}" data-more="{{.feedHasMore}}">
+{{range .feedArticles}}
+<article class="journal-post {{if not .Img}}without-cover{{end}}" data-article-id="{{.ID}}">
+    {{if .Img}}<a class="journal-cover" href="/post/{{if .Slug}}{{pathEscape .Slug}}{{else}}{{.ID}}{{end}}" aria-label="阅读：{{.Title}}"><img src="{{.Img}}" alt="" loading="lazy" decoding="async" onerror="this.closest('article').classList.add('without-cover');this.parentElement.hidden=true"></a>{{end}}
+    <div class="journal-copy">
+        <h2><a href="/post/{{if .Slug}}{{pathEscape .Slug}}{{else}}{{.ID}}{{end}}">{{.Title}}</a></h2>
+        {{$visibleColumn := and .Category (not .Category.Hidden)}}
+        {{if or .IsPinned $visibleColumn}}<div class="journal-location">{{if .IsPinned}}<span class="journal-pin">置顶</span>{{end}}{{if $visibleColumn}}{{$nav := index $.homeNavNames .Category.NavID}}<a class="column-filter" href="/column/{{pathEscape .Category.Name}}" aria-label="浏览{{.Category.Name}}专栏"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14l-5 6v5l-4 2v-7z"/></svg><span>{{if $nav}}<span class="column-parent">{{$nav}} / </span>{{end}}{{.Category.Name}}</span></a>{{end}}</div>{{end}}
+        {{if .Desc}}<p class="journal-summary">{{.Desc}}</p>{{end}}
+        <div class="journal-bottom"><a class="journal-date" href="/archive?date={{index $.feedDates .ID}}#day-{{index $.feedDates .ID}}" aria-label="查看{{index $.feedDates .ID}}发布的文章"><time datetime="{{index $.feedDates .ID}}"><svg class="date-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="13" rx="2"/><path d="M6 2.5v4m8-4v4M3 9h14m-10 3h2m2 0h2m-6 3h2"/></svg>{{index $.feedDates .ID}}</time></a><div class="journal-tags">{{range $i, $tag := .Tags}}{{if lt $i 3}}<a href="/tags?id={{.ID}}">{{.Name}}</a>{{end}}{{end}}{{if gt (len .Tags) 3}}<details><summary>更多标签</summary><div>{{range $i, $tag := .Tags}}{{if ge $i 3}}<a href="/tags?id={{.ID}}">{{.Name}}</a>{{end}}{{end}}</div></details>{{end}}</div></div>
+    </div>
+</article>
+{{end}}
+</div>
+{{end}}

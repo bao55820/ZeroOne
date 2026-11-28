@@ -1,0 +1,54 @@
+.post-field-label,.post-section-title{display:flex;align-items:center;gap:6px}
+#postForm .post-field-label{margin-bottom:8px}
+#postForm .post-field-label label{margin:0}
+.post-field-label-split{justify-content:space-between}
+.post-field-label-main{display:inline-flex;align-items:center;gap:6px}
+.field-help{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text-muted);font-size:14px;cursor:help}
+.field-help:hover,.field-help[aria-describedby]{color:var(--primary);background:var(--bg-page)}
+.field-help:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.article-help-tooltip{position:fixed;z-index:1100;width:max-content;max-width:min(300px,calc(100vw - 24px));padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);color:var(--text-secondary);box-shadow:var(--shadow-dropdown);font-family:inherit;font-size:13px;font-weight:400;line-height:1.7;overflow-wrap:anywhere}
+.article-help-tooltip[hidden]{display:none}
+#tagSuggest:empty{display:none!important}
+@media(pointer:coarse){.field-help{width:32px;height:32px}}
+
+/* Keep writing space dominant; secondary settings have a bounded width. */
+#postForm .post-compose-layout{grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+#postForm .card{padding:18px;margin-bottom:0}
+#postForm .section-header{padding-bottom:10px;margin-bottom:12px}
+.post-compose-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.post-back-link{font-size:13px;white-space:nowrap}
+#postForm .form-group{margin-bottom:12px;min-width:0}
+#postForm .post-field-label{min-height:24px;margin-bottom:4px}
+#postForm .form-control{height:36px;min-height:36px;padding:6px 10px;font-size:14px}
+#postForm #postDesc{height:36px;min-height:36px;resize:vertical}
+#postForm #tagInputWrap{min-height:36px;padding:2px 6px!important;border-color:var(--border-input)!important}
+#postForm #tagInput{min-width:80px!important;width:80px}
+#postForm .post-body-field{margin-bottom:0}
+#postForm .post-settings-sidebar{top:86px}
+.post-compose-actions{display:flex;gap:8px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--border)}
+.post-compose-actions .btn{flex:1;justify-content:center;white-space:nowrap}
+.post-url-settings{margin:4px 0 14px;font-size:13px;color:var(--text-secondary)}
+.post-url-settings summary{cursor:pointer;padding:6px 0;font-weight:500}
+.post-url-settings[open] summary{margin-bottom:8px}
+#postForm .post-url-settings .form-group{margin-bottom:0}
+@media(max-width:1100px){#postForm .post-compose-layout{grid-template-columns:minmax(0,1fr) 260px}}
+@media(max-width:800px){#postForm .post-compose-layout{grid-template-columns:1fr}#postForm .post-settings-sidebar{position:static}#postForm .card{padding:14px}}
+
+.article-editor-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+#postForm .article-editor-controls .post-field-label{margin:0}
+#postForm .article-editor-label{margin:0;font-size:16px;font-weight:600;color:var(--text-main)}
+.article-mode-controls{display:flex;align-items:center;gap:8px;margin-left:8px}
+.article-editor-controls .post-back-link{margin-left:auto}
+@media(max-width:480px){.article-mode-controls{margin-left:0}.article-editor-controls{gap:6px}.article-editor-controls .post-back-link{font-size:12px}}
+#postForm .article-mode-label{margin:0;font-size:12px;font-weight:400;color:var(--text-secondary)}
+.article-mode-select{height:30px;padding:3px 24px 3px 8px;border:1px solid var(--border-input);border-radius:6px;background:var(--bg-card);color:var(--text-main);font:inherit;font-size:13px}
+.article-mode-select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.article-editor-status{margin:8px 0 0;color:var(--text-secondary);font-size:13px}
+.article-editor-status[hidden]{display:none}
+#articleEditor{border-color:var(--border-input);border-radius:8px;min-height:420px;--border-color:var(--border-input);--toolbar-background:var(--bg-card);--panel-background-color:var(--bg-card)}
+#articleEditor .vditor-toolbar{padding:6px 8px!important;border-bottom:1px solid var(--border)}
+#articleEditor .vditor-reset{font-size:15px}
+#articleEditor .vditor-wysiwyg pre.vditor-reset,#articleEditor .vditor-ir pre.vditor-reset{padding:16px 20px!important}
+#articleEditor .vditor-sv{padding:16px 20px!important}
+#articleEditor .vditor-preview{background:var(--bg-page)}
+#articleEditor.vditor--fullscreen{z-index:1200}

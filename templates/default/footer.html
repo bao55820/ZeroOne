@@ -1,0 +1,174 @@
+{{define "default/footer.html"}}
+<footer class="footer site-footer">
+    <div class="container"><p>{{if .setting.FooterInfo}}{{.setting.FooterInfo}}{{else}}&copy; 2026 Gopher 航站{{end}}</p></div>
+</footer>
+{{if not (or .minimalHome .quietBackground)}}
+<style>
+    .site-particles-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; opacity: .72; transition: opacity 0.4s ease; }
+    body > :not(.site-particles-canvas) { position: relative; z-index: 1; }
+</style>
+<canvas id="site-particles-canvas" class="site-particles-canvas" aria-hidden="true"></canvas>
+<script>
+    (function initSiteBackgroundParticles() {
+        const canvas = document.getElementById("site-particles-canvas");
+        if (!canvas) return;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const particles = [];
+        const particleCount = 72;
+        const maxLinkDistance = 124;
+        let width = 0;
+        let height = 0;
+        let animationId = 0;
+        let resizeTimer = 0;
+        let lastTime = 0;
+        let visible = false;
+        let themeObserver = null;
+
+        function random(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        function rgba(r, g, b, a) {
+            return "rgba(" + r + "," + g + "," + b + "," + a + ")";
+        }
+
+        function isDarkMode() {
+            return document.documentElement.classList.contains("dark-mode");
+        }
+
+        function resetParticle(particle, initial) {
+            particle.x = initial ? random(0, width) : random(-20, width + 20);
+            particle.y = initial ? random(0, height) : random(-20, height + 20);
+            particle.vx = random(-0.045, 0.045);
+            particle.vy = random(-0.035, 0.035);
+            particle.radius = random(0.7, 1.8);
+            particle.alpha = random(0.15, 0.25);
+            particle.tint = Math.random() > 0.62
+                ? { r: 194, g: 228, b: 255 }
+                : { r: 255, g: 255, b: 255 };
+        }
+
+        function seedParticles() {
+            particles.length = 0;
+            if (!width || !height) return;
+            for (let i = 0; i < particleCount; i++) {
+                const particle = {};
+                resetParticle(particle, true);
+                particles.push(particle);
+            }
+        }
+
+        function resizeCanvas() {
+            const nextWidth = Math.floor(window.innerWidth || document.documentElement.clientWidth || 0);
+            const nextHeight = Math.floor(window.innerHeight || document.documentElement.clientHeight || 0);
+            if (!nextWidth || !nextHeight) return;
+            if (nextWidth === width && nextHeight === height) return;
+            width = nextWidth;
+            height = nextHeight;
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            seedParticles();
+        }
+
+        function updateVisibility() {
+            const nextVisible = isDarkMode();
+            if (nextVisible === visible) return;
+            visible = nextVisible;
+            canvas.style.opacity = visible ? "1" : "0";
+            if (!visible) {
+                ctx.clearRect(0, 0, width, height);
+            }
+        }
+
+        function drawFrame(delta) {
+            ctx.clearRect(0, 0, width, height);
+            if (!visible) return;
+
+            for (let i = 0; i < particles.length; i++) {
+                const particle = particles[i];
+                particle.x += particle.vx * delta;
+                particle.y += particle.vy * delta;
+
+                if (particle.x < -24 || particle.x > width + 24 || particle.y < -24 || particle.y > height + 24) {
+                    resetParticle(particle, false);
+                    continue;
+                }
+
+                for (let j = i + 1; j < particles.length; j++) {
+                    const other = particles[j];
+                    const dx = particle.x - other.x;
+                    const dy = particle.y - other.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist > maxLinkDistance) continue;
+                    const alpha = (1 - dist / maxLinkDistance) * 0.1;
+                    ctx.strokeStyle = rgba(182, 215, 255, Math.max(0.06, Math.min(alpha, 0.1)));
+                    ctx.lineWidth = 0.6;
+                    ctx.beginPath();
+                    ctx.moveTo(particle.x, particle.y);
+                    ctx.lineTo(other.x, other.y);
+                    ctx.stroke();
+                }
+            }
+
+            for (const particle of particles) {
+                const glow = ctx.createRadialGradient(particle.x, particle.y, 0, particle.x, particle.y, particle.radius * 8);
+                glow.addColorStop(0, rgba(particle.tint.r, particle.tint.g, particle.tint.b, particle.alpha * 0.55));
+                glow.addColorStop(1, rgba(particle.tint.r, particle.tint.g, particle.tint.b, 0));
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.radius * 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = rgba(particle.tint.r, particle.tint.g, particle.tint.b, particle.alpha);
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function animate(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const delta = Math.min(timestamp - lastTime, 33);
+            lastTime = timestamp;
+            updateVisibility();
+            drawFrame(delta);
+            animationId = window.requestAnimationFrame(animate);
+        }
+
+        function debounceResize() {
+            window.clearTimeout(resizeTimer);
+            resizeTimer = window.setTimeout(resizeCanvas, 100);
+        }
+
+        resizeCanvas();
+        updateVisibility();
+
+        // 方案 A：星空特效跟随站点黑夜模式主题（dark-mode class），而非按系统时间。
+        themeObserver = new MutationObserver(function handleThemeChange() {
+            updateVisibility();
+        });
+        themeObserver.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ["class"],
+        });
+
+        animationId = window.requestAnimationFrame(animate);
+        window.addEventListener("resize", debounceResize);
+        window.addEventListener("beforeunload", function cleanupParticles() {
+            window.cancelAnimationFrame(animationId);
+            window.clearTimeout(resizeTimer);
+            window.removeEventListener("resize", debounceResize);
+            if (themeObserver) {
+                themeObserver.disconnect();
+                themeObserver = null;
+            }
+        }, { once: true });
+    })();
+</script>
+{{end}}
+{{end}}

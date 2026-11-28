@@ -1,0 +1,43 @@
+{{define "default/pagination.html"}}
+{{if or .pageSize (and .totalPages (gt .totalPages 1))}}
+<div class="site-pagination-wrap{{if .pageSize}} site-pagination-with-size{{end}}">
+    {{if .pageSize}}
+    <div class="site-pagination-row">
+    <p class="site-page-info">{{if .total}}显示 {{.first}}–{{.last}} 篇<span aria-hidden="true"> · </span>{{end}}共 {{.total}} 篇</p>
+    {{end}}
+    {{if and .totalPages (or (not .pageSize) .total)}}
+    <nav {{if .id}}id="{{.id}}"{{end}} class="site-pagination" aria-label="{{.label}}">
+        {{if gt .page 1}}
+        <a class="site-page-button site-page-prev" href="{{index .urls (sub .page 1)}}" rel="prev" aria-label="上一页"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg><span>上一页</span></a>
+        {{else}}
+        <span class="site-page-button site-page-prev is-disabled" aria-disabled="true"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg><span>上一页</span></span>
+        {{end}}
+        <div class="site-page-numbers">
+            {{range .pages}}
+            {{if eq . 0}}<span class="site-page-gap" aria-hidden="true">…</span>
+            {{else if eq . $.page}}<span class="site-page-button is-current" aria-current="page" aria-label="第 {{.}} 页，当前页">{{.}}</span>
+            {{else}}<a class="site-page-button{{if and (ne . 1) (ne . $.totalPages)}} is-nearby{{end}}" href="{{index $.urls .}}" aria-label="第 {{.}} 页">{{.}}</a>{{end}}
+            {{end}}
+        </div>
+        {{if lt .page .totalPages}}
+        <a class="site-page-button site-page-next" href="{{index .urls (add .page 1)}}" rel="next" aria-label="下一页"><span>下一页</span><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></a>
+        {{else}}
+        <span class="site-page-button site-page-next is-disabled" aria-disabled="true"><span>下一页</span><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></span>
+        {{end}}
+    </nav>
+    {{end}}
+    {{if .pageSize}}
+    <nav class="reading-size-options" aria-label="每页文章数量">
+        <span>每页</span>
+        <div class="reading-size-switch">
+        <a href="{{index .sizeURLs 9}}" {{if eq .pageSize 9}}aria-current="true"{{end}}>9 篇</a>
+        <a href="{{index .sizeURLs 16}}" {{if eq .pageSize 16}}aria-current="true"{{end}}>16 篇</a>
+        </div>
+    </nav>
+    </div>
+    {{else}}
+    <p class="site-page-info">第 {{.page}} / {{.totalPages}} 页{{if .total}}<span aria-hidden="true"> · </span>共 {{.total}} 篇文章{{end}}</p>
+    {{end}}
+</div>
+{{end}}
+{{end}}

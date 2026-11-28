@@ -1,0 +1,497 @@
+{{define "post_list.html"}}
+{{ template "header.html" dict "title" "文章管理" "active" "post_list" }}
+<link rel="stylesheet" href="{{assetPath "/static/css/admin/content-tabs.css"}}?v=20261127-red-blue">
+<link rel="stylesheet" href="{{assetPath "/static/css/admin/post-list.css"}}?v=20261127-green-switches">
+
+<style>
+.post-list-card [hidden] { display:none !important; }
+.post-list-card .admin-toolbar { justify-content:flex-start; gap:10px 16px; }
+.post-batch-bar { display: flex; align-items: center; gap: 12px; padding: 0; margin: 0; flex-wrap: wrap; }
+.post-batch-bar .batch-tip { color: #64748b; font-size: 13px; }
+.post-batch-bar .batch-tip .selected-count { color: #2563eb; font-weight: 600; margin: 0 2px; }
+.post-batch-bar .batch-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+</style>
+
+<div class="card post-list-card">
+    <div class="post-tabs" role="tablist" aria-label="文章状态">
+        <a href="javascript:void(0)" role="tab" data-tab-status="all"
+           class="post-tab {{if eq .statusFilter "all"}}active{{end}}"
+           aria-selected="{{if eq .statusFilter "all"}}true{{else}}false{{end}}"
+           onclick="switchStatusTab('all')">
+            全部
+            <span class="tab-count">{{.tabCounts.all}}</span>
+        </a>
+        <a href="javascript:void(0)" role="tab" data-tab-status="published"
+           class="post-tab {{if eq .statusFilter "published"}}active{{end}}"
+           aria-selected="{{if eq .statusFilter "published"}}true{{else}}false{{end}}"
+           onclick="switchStatusTab('published')">
+            已发布
+            <span class="tab-count">{{.tabCounts.published}}</span>
+        </a>
+        <a href="javascript:void(0)" role="tab" data-tab-status="draft"
+           class="post-tab {{if eq .statusFilter "draft"}}active{{end}}"
+           aria-selected="{{if eq .statusFilter "draft"}}true{{else}}false{{end}}"
+           onclick="switchStatusTab('draft')">
+            草稿
+            <span class="tab-count">{{.tabCounts.draft}}</span>
+        </a>
+    </div>
+
+    <div class="admin-toolbar">
+        <div class="admin-toolbar-left">
+            <form class="form-inline toolbar-form" action="/admin/post/list" method="get" id="searchForm">
+                <input type="hidden" name="status" id="filterStatus" value="{{.statusFilter}}">
+                <a href="/admin/post/new" class="btn btn-primary"><i class="fas fa-pen-nib"></i> 写文章</a>
+                <button type="button" id="batchManageToggle" class="btn btn-secondary" aria-expanded="false" aria-controls="batchBar" onclick="toggleBatchManagement()" {{if not .articles}}disabled{{end}}>批量管理</button>
+                <select name="classification_id" id="filterNav" class="form-control" style="width:auto;" onchange="onFilterNavChange()">
+                    <option value="0">全部分类</option>
+                    {{range .navs}}<option value="{{.ID}}" {{if eq $.currentClassificationID .ID}}selected{{end}}>{{.Name}}</option>{{end}}
+                </select>
+                <select name="cid" id="filterColumn" class="form-control" style="width:auto;" onchange="onFilterColumnChange()">
+                    <option value="0">全部专栏</option>
+                </select>
+                <div class="input-group toolbar-search-group" style="min-width:0;flex:0 0 auto;max-width:none;">
+                    <input type="text" name="q" class="form-control" placeholder="搜索标题..." value="{{.q}}" style="width:150px;">
+                    <div class="input-group-append"><button class="btn btn-secondary" type="submit" aria-label="搜索文章" title="搜索文章"><i class="fas fa-search" aria-hidden="true"></i></button></div>
+                </div>
+            </form>
+        </div>
+
+    <div class="post-batch-bar" id="batchBar" hidden role="group" aria-label="文章批量操作">
+        <span class="batch-tip" role="status" aria-live="polite">已选 <span class="selected-count" id="selectedCount">0</span> 项</span>
+        <div class="batch-actions">
+            <button type="button" class="btn btn-success btn-sm" id="btnBatchPublish" onclick="batchPublish()" disabled>
+                <i class="fas fa-cloud-upload-alt"></i> 批量发布
+            </button>
+            <button type="button" class="btn btn-warning btn-sm" id="btnBatchUnpublish" onclick="batchUnpublish()" disabled>
+                <i class="fas fa-cloud-download-alt"></i> 批量撤回
+            </button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnBatchDelete" onclick="batchDelete()" disabled>
+                <i class="fas fa-trash-alt"></i> 批量删除
+            </button>
+        </div>
+    </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table admin-table post-list-table">
+            <thead>
+                <tr>
+                    <th scope="col" class="col-checkbox"><input type="checkbox" id="selectAll" class="select-all-checkbox" onclick="toggleSelectAll(this)" aria-label="全选当前页文章" disabled></th>
+                    <th scope="col">ID</th>
+                    <th scope="col" class="col-cover">封面</th>
+                    <th scope="col" class="col-title">标题</th>
+                    <th scope="col" class="col-ownership">所属与标签</th>
+                    <th scope="col">状态</th>
+                    <th scope="col">权重</th>
+                    <th scope="col" class="col-time">时间</th>
+                    <th scope="col" class="col-pin">置顶</th>
+                    <th scope="col" class="col-actions">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{range .articles}}
+                <tr>
+                    <td class="col-checkbox">
+                        <input type="checkbox" class="row-checkbox" value="{{.ID}}" data-status="{{.Status}}" onclick="onRowCheckboxChange()" aria-label="选择文章：{{if .Title}}{{.Title}}{{else}}（无标题）{{end}}" disabled>
+                    </td>
+                    <td>{{.ID}}</td>
+                    <td class="col-cover">
+                        {{if .Img}}<img class="post-cover-thumb" src="{{.Img}}" alt="文章封面" width="60" height="40" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="post-cover-empty" hidden>加载失败</span>{{else}}<span class="post-cover-empty">无封面</span>{{end}}
+                    </td>
+                    <td><a href="/post/{{if .Slug}}{{.Slug}}{{else}}{{.ID}}{{end}}" target="_blank" rel="noopener" class="post-title-link" title="{{if .Title}}{{.Title}}{{else}}（无标题）{{end}}">{{if .Title}}{{.Title}}{{else}}（无标题）{{end}}</a></td>
+                    {{ $col := index $.CategoryMap .Cid }}
+                    <td class="post-metadata-cell">
+                        <div class="post-metadata">
+                        <div class="post-ownership-path">
+                        {{ if $col.ID }}{{ $navName := index $.navMap $col.NavID }}{{ if $navName }}<span title="{{ $navName }}">{{ $navName }}</span>{{ else }}<span class="badge-none">未分类</span>{{ end }}<span class="post-path-separator" aria-hidden="true">/</span><span title="{{ $col.Name }}">{{ $col.Name }}</span>{{ else }}<span class="badge-none">未分类 / 无专栏</span>{{ end }}
+                        </div>
+                        {{ $tags := index $.ArticleTagsMap .ID }}
+                        <div class="post-tags-content" aria-label="文章标签">{{ if $tags }}{{ range $tags }}<span class="post-taxonomy" title="{{ .Name }}">#{{ .Name }}</span>{{ end }}{{ else }}<span class="post-tag-empty">无标签</span>{{ end }}</div>
+                        </div>
+                    </td>
+                    <td>{{if eq .Status 1}}<span class="post-status post-status-published">已发布</span>{{else}}<span class="post-status post-status-draft">草稿</span>{{end}}</td>
+                    <td>{{.Weight}}</td>
+                    <td class="post-time-cell">
+                        <span class="time-line">发布：{{index $.CreatedAtMap .ID}}</span>
+                        <span class="time-line">编辑：{{index $.UpdatedAtMap .ID}}</span>
+                    </td>
+                    <td class="col-pin">
+                        <label class="post-pin-control" title="{{if eq .Status 1}}{{if .IsPinned}}取消置顶{{else}}置顶文章{{end}}{{else}}草稿发布后可调整置顶{{end}}">
+                            <input type="checkbox" role="switch" class="post-pin-switch" aria-label="置顶文章：{{if .Title}}{{.Title}}{{else}}（无标题）{{end}}" data-pinned="{{.IsPinned}}" {{if .IsPinned}}checked{{end}} {{if eq .Status 1}}onchange="setPostPinned({{.ID}}, this.checked, this)"{{else}}disabled{{end}}>
+                        </label>
+                    </td>
+                    <td class="col-actions">
+                        <div class="action-group post-action-group">
+                            <a href="/admin/post/edit/{{.ID}}" class="btn post-icon-button post-action-edit" title="编辑文章" aria-label="编辑文章"><i class="fas fa-pen" aria-hidden="true"></i></a>
+                            {{if eq .Status 1}}
+                            <button type="button" onclick="unpublishPost({{.ID}})" class="btn post-icon-button post-action-unpublish" title="撤回为草稿" aria-label="撤回为草稿"><i class="fas fa-undo-alt" aria-hidden="true"></i></button>
+                            <button type="button" class="btn post-icon-button post-action-delete is-blocked" aria-label="删除说明（已发布文章需先撤回）" title="已发布文章需先撤回为草稿才能删除" onclick="notifyDeleteBlocked()"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
+                            {{else}}
+                            <button type="button" onclick="publishPost({{.ID}})" class="btn post-icon-button post-action-publish" title="发布文章" aria-label="发布文章"><i class="fas fa-cloud-upload-alt" aria-hidden="true"></i></button>
+                            <button type="button" class="btn post-icon-button post-action-delete" title="移入回收站" aria-label="移入回收站" onclick="deletePost({{.ID}}, this)"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
+                            {{end}}
+                        </div>
+                    </td>
+                </tr>
+                {{else}}
+                <tr><td colspan="9"><div class="empty-state"><i class="fas fa-file-alt"></i><div>暂无文章数据</div></div></td></tr>
+                {{end}}
+            </tbody>
+        </table>
+    </div>
+    <p id="postListStatus" class="sr-only" role="status"></p>
+    {{if gt .totalPages 1}}
+    <div class="admin-pagination">
+        <ul class="pagination" style="margin:0;">
+            {{if gt .page 1}}<li class="page-item"><a class="page-link" href="/admin/post/list?page={{sub .page 1}}&q={{$.q}}&classification_id={{$.currentClassificationID}}&cid={{$.curCid}}&tag_id={{$.curTagID}}&status={{$.statusFilter}}">上一页</a></li>{{else}}<li class="page-item disabled"><span class="page-link">上一页</span></li>{{end}}
+            {{range .pageNums}}{{if eq . 0}}<li class="page-item disabled"><span class="page-link">…</span></li>{{else if eq . $.page}}<li class="page-item active"><span class="page-link">{{.}}</span></li>{{else}}<li class="page-item"><a class="page-link" href="/admin/post/list?page={{.}}&q={{$.q}}&classification_id={{$.currentClassificationID}}&cid={{$.curCid}}&tag_id={{$.curTagID}}&status={{$.statusFilter}}">{{.}}</a></li>{{end}}{{end}}
+            {{if lt .page .totalPages}}<li class="page-item"><a class="page-link" href="/admin/post/list?page={{add .page 1}}&q={{$.q}}&classification_id={{$.currentClassificationID}}&cid={{$.curCid}}&tag_id={{$.curTagID}}&status={{$.statusFilter}}">下一页</a></li>{{else}}<li class="page-item disabled"><span class="page-link">下一页</span></li>{{end}}
+        </ul>
+        <div class="pagination-jump" style="display:flex;align-items:center;gap:6px;">
+            <span class="text-muted">跳转到</span>
+            <input type="number" min="1" max="{{.totalPages}}" id="jumpPage" class="form-control" style="width:72px;" placeholder="{{.page}}">
+            <span class="text-muted">页（共 {{.totalPages}} 页）</span>
+            <button type="button" class="btn btn-outline btn-sm" onclick="jumpToPage()">GO</button>
+        </div>
+    </div>
+    {{end}}
+</div>
+
+{{ template "footer.html" . }}
+<script>
+async function setPostPinned(id, pinned, control) {
+    if (control.dataset.saving === 'true') return;
+    const previous = control.dataset.pinned === 'true';
+    control.dataset.saving = 'true';
+    control.disabled = true;
+    control.setAttribute('aria-busy', 'true');
+    try {
+        const result = await AdminCommon.request("/admin/api/article/pin/" + id, "POST", {pinned: pinned});
+        if (result.code !== 200) throw new Error(result.msg || "设置失败");
+        control.dataset.pinned = String(pinned);
+        control.closest('label').title = pinned ? '取消置顶' : '置顶文章';
+        document.getElementById('postListStatus').textContent = pinned ? '文章已置顶' : '已取消文章置顶';
+    } catch (error) {
+        control.checked = previous;
+        Swal.fire("设置失败", error.message || '请稍后重试', "error");
+    } finally {
+        control.dataset.saving = 'false';
+        control.disabled = false;
+        control.removeAttribute('aria-busy');
+    }
+}
+const allNavs = [{{range .navs}}{id: {{.ID}}, name: "{{.Name}}"},{{end}}];
+const allColumns = [{{range .columns}}{id: {{.ID}}, name: "{{.Name}}", nav: {{.NavID}}},{{end}}];
+const currentClassificationID = {{.currentClassificationID}};
+const curCid = {{.curCid}};
+
+function renderFilterColumns() {
+    const navId = parseInt(document.getElementById('filterNav').value || '0');
+    const sel = document.getElementById('filterColumn');
+    const keep = parseInt(sel.value || '0');
+    sel.innerHTML = '<option value="0">全部专栏</option>';
+    allColumns.filter(c => navId === 0 || c.nav === navId).forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.text = c.name;
+        if (c.id === keep) opt.selected = true;
+        sel.appendChild(opt);
+    });
+}
+function onFilterNavChange() {
+    document.getElementById('filterColumn').value = '0';
+    renderFilterColumns();
+    document.getElementById('searchForm').submit();
+}
+function onFilterColumnChange() { document.getElementById('searchForm').submit(); }
+// 初始化：回填服务端的当前筛选项（分类→专栏）
+(function initFilters() {
+    const colSel = document.getElementById('filterColumn');
+    renderFilterColumns();
+    if (curCid) colSel.value = String(curCid);
+})();
+
+function jumpToPage() {
+    const total = {{.totalPages}};
+    const v = parseInt(document.getElementById('jumpPage').value);
+    if (!v || v < 1 || v > total) { Swal.fire('提示', '请输入有效页码（1-' + total + '）', 'info'); return; }
+    const url = new URL(window.location.href);
+    url.searchParams.set('page', v);
+    window.location.href = url.toString();
+}
+
+/* ============ Tabs 状态切换：保留其他筛选条件，重置 page，重新拉取列表 ============ */
+function switchStatusTab(status) {
+    const currentStatus = document.getElementById('filterStatus').value || 'all';
+    if (currentStatus === status) return; // 已选中当前 Tab，无需刷新
+    const url = new URL(window.location.href);
+    url.searchParams.set('status', status);
+    url.searchParams.delete('page'); // 切 Tab 时回到第 1 页
+    window.location.href = url.pathname + url.search;
+}
+
+/* ============ 批量选择 ============ */
+let batchManagementActive = false;
+function toggleBatchManagement() {
+    if (getRowCheckboxes().length === 0) return;
+    batchManagementActive = !batchManagementActive;
+    document.querySelector('.post-list-card').classList.toggle('is-batch-managing', batchManagementActive);
+    document.getElementById('batchBar').hidden = !batchManagementActive;
+    const toggle = document.getElementById('batchManageToggle');
+    toggle.textContent = batchManagementActive ? '退出批量' : '批量管理';
+    toggle.setAttribute('aria-expanded', String(batchManagementActive));
+    getRowCheckboxes().forEach(control => {
+        control.disabled = !batchManagementActive;
+        if (!batchManagementActive) control.checked = false;
+    });
+    document.getElementById('selectAll').disabled = !batchManagementActive;
+    updateBatchButtons();
+    document.getElementById('postListStatus').textContent = batchManagementActive ? '已进入批量管理，请勾选当前页文章' : '已退出批量管理，选择已清空';
+}
+function getRowCheckboxes() {
+    return Array.from(document.querySelectorAll('.row-checkbox'));
+}
+function getSelected() {
+    return getRowCheckboxes().filter(cb => cb.checked);
+}
+function updateBatchButtons() {
+    const selected = getSelected();
+    const count = selected.length;
+    document.getElementById('selectedCount').textContent = String(count);
+
+    const btnDel = document.getElementById('btnBatchDelete');
+    const btnPub = document.getElementById('btnBatchPublish');
+    const btnUnpub = document.getElementById('btnBatchUnpublish');
+    btnDel.disabled = count === 0;
+    btnPub.disabled = count === 0;
+    btnUnpub.disabled = count === 0;
+
+    // 全选框状态：全选/半选/未选
+    const all = getRowCheckboxes();
+    const selAll = document.getElementById('selectAll');
+    if (all.length === 0) {
+        selAll.checked = false;
+        selAll.indeterminate = false;
+    } else if (count === 0) {
+        selAll.checked = false;
+        selAll.indeterminate = false;
+    } else if (count === all.length) {
+        selAll.checked = true;
+        selAll.indeterminate = false;
+    } else {
+        selAll.checked = false;
+        selAll.indeterminate = true;
+    }
+}
+function toggleSelectAll(master) {
+    getRowCheckboxes().forEach(cb => { cb.checked = master.checked; });
+    updateBatchButtons();
+}
+function onRowCheckboxChange() {
+    updateBatchButtons();
+}
+
+/* ============ 单条删除（草稿态才可用） ============ */
+function notifyDeleteBlocked() {
+    Swal.fire({
+        icon: 'info',
+        title: '暂时无法删除',
+        text: '已发布的文章请先撤回为草稿，再进行删除。',
+        confirmButtonColor: '#3b82f6'
+    });
+}
+function deletePost(id, anchorEl) {
+    Swal.fire({
+        title: '确定将该文章移入回收站吗？',
+        text: '删除后可在「回收站」中还原，不会立即彻底销毁。',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#94a3b8',
+        confirmButtonText: '移入回收站',
+        cancelButtonText: '取消'
+    }).then((result) => {
+        if (!result.isConfirmed) return;
+        AdminCommon.request('/admin/api/article/delete/' + id, 'DELETE').then(res => {
+            if (res.code === 200) {
+                Swal.fire({
+                    icon: 'success',
+                    title: '已移入回收站',
+                    timer: 1200,
+                    showConfirmButton: false
+                }).then(() => location.reload());
+            } else {
+                Swal.fire('删除失败', res.msg || '请稍后重试', 'error');
+            }
+        });
+    });
+}
+
+/* ============ 批量删除 ============ */
+function batchDelete() {
+    const selected = getSelected();
+    if (selected.length === 0) return;
+    const ids = selected.map(cb => parseInt(cb.value));
+
+    // 已发布的文章需要提示先撤回
+    const publishedIds = selected.filter(cb => cb.dataset.status === '1').map(cb => parseInt(cb.value));
+    if (publishedIds.length > 0) {
+        Swal.fire({
+            icon: 'warning',
+            title: '存在已发布文章',
+            html: '选中的 <b>' + publishedIds.length + '</b> 篇文章处于「已发布」状态，无法直接删除。<br>请先撤回为草稿后再批量删除。',
+            confirmButtonColor: '#3b82f6'
+        });
+        return;
+    }
+
+    Swal.fire({
+        title: '批量移入回收站？',
+        html: '将把选中的 <b>' + ids.length + '</b> 篇文章移入回收站，可在回收站中还原。',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#94a3b8',
+        confirmButtonText: '确认删除',
+        cancelButtonText: '取消'
+    }).then((result) => {
+        if (!result.isConfirmed) return;
+        AdminCommon.request('/admin/api/article/batch-delete', 'POST', { ids: ids }).then(res => {
+            if (res.code === 200) {
+                Swal.fire({
+                    icon: 'success',
+                    title: '已移入回收站',
+                    text: '共 ' + ids.length + ' 篇',
+                    timer: 1200,
+                    showConfirmButton: false
+                }).then(() => location.reload());
+            } else {
+                Swal.fire('批量删除失败', res.msg || '请稍后重试', 'error');
+            }
+        });
+    });
+}
+
+/* ============ 批量发布 ============ */
+function batchPublish() {
+    const selected = getSelected();
+    if (selected.length === 0) return;
+    const draftIds = selected.filter(cb => cb.dataset.status === '0').map(cb => parseInt(cb.value));
+    const skipCount = selected.length - draftIds.length;
+
+    if (draftIds.length === 0) {
+        Swal.fire({
+            icon: 'info',
+            title: '无可发布文章',
+            text: '选中的文章均已发布，无需再次发布。',
+            confirmButtonColor: '#3b82f6'
+        });
+        return;
+    }
+
+    let html = '将发布 <b>' + draftIds.length + '</b> 篇草稿';
+    if (skipCount > 0) {
+        html += '，其余 <b>' + skipCount + '</b> 篇已发布的文章将被自动跳过。';
+    } else {
+        html += '。';
+    }
+
+    Swal.fire({
+        title: '批量发布？',
+        html: html,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#10b981',
+        cancelButtonColor: '#94a3b8',
+        confirmButtonText: '立即发布',
+        cancelButtonText: '取消'
+    }).then((result) => {
+        if (!result.isConfirmed) return;
+        AdminCommon.request('/admin/api/article/batch-publish', 'POST', { ids: draftIds }).then(res => {
+            if (res.code === 200) {
+                const affected = (res.data && typeof res.data.affected !== 'undefined') ? res.data.affected : draftIds.length;
+                Swal.fire({
+                    icon: 'success',
+                    title: '发布成功',
+                    text: '共上线 ' + affected + ' 篇',
+                    timer: 1200,
+                    showConfirmButton: false
+                }).then(() => location.reload());
+            } else {
+                Swal.fire('批量发布失败', res.msg || '请稍后重试', 'error');
+            }
+        });
+    });
+}
+
+/* ============ 批量撤回 ============ */
+function batchUnpublish() {
+    const selected = getSelected();
+    if (selected.length === 0) return;
+    const publishedIds = selected.filter(cb => cb.dataset.status === '1').map(cb => parseInt(cb.value));
+    const skipCount = selected.length - publishedIds.length;
+
+    if (publishedIds.length === 0) {
+        Swal.fire('提示', '选中的文章均为草稿，无需撤回', 'info');
+        return;
+    }
+
+    let html = '将撤回 <b>' + publishedIds.length + '</b> 篇已发布文章，改为草稿。';
+    if (skipCount > 0) html += '<br><span style="color:#94a3b8;font-size:13px;">另有 ' + skipCount + ' 篇草稿自动跳过。</span>';
+
+    Swal.fire({
+        title: '批量撤回？',
+        html: html,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#f59e0b',
+        cancelButtonColor: '#94a3b8',
+        confirmButtonText: '确认撤回',
+        cancelButtonText: '取消'
+    }).then((result) => {
+        if (!result.isConfirmed) return;
+        AdminCommon.request('/admin/api/article/batch-unpublish', 'POST', { ids: publishedIds }).then(res => {
+            if (res.code === 200) {
+                const affected = (res.data && typeof res.data.affected !== 'undefined') ? res.data.affected : publishedIds.length;
+                Swal.fire({
+                    icon: 'success',
+                    title: '撤回成功',
+                    text: '共撤回 ' + affected + ' 篇',
+                    timer: 1500,
+                    showConfirmButton: false
+                }).then(() => location.reload());
+            } else {
+                Swal.fire('批量撤回失败', res.msg || '请稍后重试', 'error');
+            }
+        });
+    });
+}
+
+/* ============ 单条发布/撤回 ============ */
+function publishPost(id) {
+    Swal.fire({ title: "确定发布该草稿？", text: "发布后文章会在前台展示", icon: "question", showCancelButton: true, confirmButtonColor: "#10b981", confirmButtonText: "立即发布", cancelButtonText: "取消" }).then((result) => {
+        if (result.isConfirmed) {
+            AdminCommon.request("/admin/api/article/publish/" + id, "POST").then(res => {
+                if(res.code === 200) Swal.fire("发布成功", "文章已上线", "success").then(() => location.reload());
+                else Swal.fire("失败", res.msg, "error");
+            });
+        }
+    })
+}
+function unpublishPost(id) {
+    Swal.fire({ title: '确定撤回该文章？', text: '文章将转为草稿并从前台隐藏', icon: 'warning', showCancelButton: true, confirmButtonColor: '#f59e0b', confirmButtonText: '确定撤回', cancelButtonText: '取消' }).then((result) => {
+        if (result.isConfirmed) {
+            AdminCommon.request('/admin/api/article/unpublish/' + id, 'POST').then(res => {
+                if(res.code === 200) Swal.fire('已撤回', '文章已转为草稿', 'success').then(() => location.reload());
+                else Swal.fire('失败', res.msg, 'error');
+            });
+        }
+    })
+}
+
+// 初始化批量按钮状态
+updateBatchButtons();
+</script>
+{{end}}

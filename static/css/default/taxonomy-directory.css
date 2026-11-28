@@ -1,0 +1,98 @@
+/* A compact directory with the same reading sidebar as the homepage. */
+.taxonomy-page { min-height:100svh; display:flex; flex-direction:column; }
+.taxonomy-page [hidden] { display:none !important; }
+.taxonomy-layout {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 360px;
+    align-items:start;
+    gap:24px;
+    width:100%;
+    max-width:1320px;
+    box-sizing:border-box;
+    margin:36px auto 56px;
+    padding:0 24px;
+    flex:1;
+}
+.taxonomy-main { min-width:0; }
+.directory-sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.taxonomy-page .directory-panel {
+    padding:26px 28px;
+    margin:0 0 20px;
+    background:var(--home-panel-bg);
+    border:1px solid var(--border);
+    border-radius:10px;
+    scroll-margin-top:24px;
+}
+.directory-panel-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 20px; margin-bottom:16px; }
+.directory-panel-heading h2 { display:flex; align-items:center; gap:10px; margin:0; font-size:16px; font-weight:500; line-height:1.6; }
+.directory-panel-heading svg { flex:0 0 18px; }
+.directory-panel-heading > small { color:var(--text-muted); font-size:12px; }
+.taxonomy-page .directory-group { margin:0; padding:0; }
+.taxonomy-page .directory-group + .directory-group { margin-top:12px; }
+.directory-group h3 { margin:0; font-size:15px; font-weight:500; }
+.directory-group h3 a { display:inline-flex; align-items:baseline; gap:6px; min-height:40px; padding:8px 0; }
+.directory-group small { font-size:12px; color:var(--text-muted); font-weight:400; }
+.directory-group h3 > small { margin-left:6px; }
+.taxonomy-page .directory-columns { display:flex; flex-wrap:wrap; gap:10px 12px; margin:4px 0 0 22px; }
+.directory-columns a { display:inline-flex; align-items:baseline; gap:5px; min-height:40px; padding:8px 12px; border-radius:5px; font-size:14px; line-height:1.7; max-width:100%; overflow-wrap:anywhere; }
+.directory-group a { color:var(--text-main); text-decoration:underline; text-decoration-color:transparent; text-underline-offset:4px; transition:color .25s ease, text-decoration-color .25s ease; }
+.directory-group a:hover { color:var(--text-hover); text-decoration-color:currentColor; }
+.directory-tags { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; }
+.directory-tags a {
+    display:inline-flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    gap:4px;
+    max-width:100%;
+    min-height:40px;
+    padding:8px 12px;
+    box-sizing:border-box;
+    border-radius:5px;
+    background:var(--bg-body);
+    color:var(--text-main);
+    font-size:14px;
+    line-height:1.7;
+    overflow-wrap:anywhere;
+    transition:background-color .25s ease, color .25s ease;
+}
+.directory-tags small { color:var(--text-muted); font-size:12px; }
+.directory-tags .tag-scope { padding-left:6px; margin-left:2px; border-left:1px solid var(--border); }
+.directory-tags a:hover { color:var(--tag-hover-text); background:var(--text-hover); }
+.directory-tags a:hover small { color:inherit; }
+/* Muted accents keep the directory light while distinguishing its topics. */
+.directory-group, .directory-tags a { --directory-tint:#edf2fa; --directory-ink:#49638c; }
+.directory-group:nth-child(4n+2), .directory-tags a:is([href$="0"],[href$="5"]) { --directory-tint:#edf5ef; --directory-ink:#486b53; }
+.directory-group:nth-child(4n+3), .directory-tags a:is([href$="3"],[href$="8"]) { --directory-tint:#f1edf8; --directory-ink:#6b5888; }
+.directory-group:nth-child(4n), .directory-tags a:is([href$="4"],[href$="9"]) { --directory-tint:#faf3e6; --directory-ink:#806840; }
+.directory-tags a:is([href$="2"],[href$="7"]) { --directory-tint:#faeef2; --directory-ink:#885c70; }
+.directory-group h3, .directory-group h3 a { color:var(--directory-ink); }
+.directory-columns a, .directory-tags a { background:var(--directory-tint); color:var(--directory-ink); }
+.directory-columns small, .directory-tags small { color:inherit; opacity:.8; }
+.directory-tags .tag-scope { border-color:color-mix(in srgb, var(--directory-ink) 20%, transparent); }
+.directory-columns a:hover, .directory-tags a:hover { background:color-mix(in srgb, var(--directory-tint) 88%, var(--directory-ink)); color:var(--directory-ink); }
+/* Dark surfaces retain each topic's hue instead of diluting pale tints to gray. */
+html.dark-mode :is(.directory-group,.directory-tags a) { --directory-tint:#304769; --directory-ink:#b9d2f5; --directory-hover:#3b567e; --directory-border:#52729c; }
+html.dark-mode .directory-group:nth-child(4n+2), html.dark-mode .directory-tags a:is([href$="0"],[href$="5"]) { --directory-tint:#304d3b; --directory-ink:#bcdfc5; --directory-hover:#3b5e49; --directory-border:#5a8265; }
+html.dark-mode .directory-group:nth-child(4n+3), html.dark-mode .directory-tags a:is([href$="3"],[href$="8"]) { --directory-tint:#483e60; --directory-ink:#dcccfa; --directory-hover:#584d74; --directory-border:#80719e; }
+html.dark-mode .directory-group:nth-child(4n), html.dark-mode .directory-tags a:is([href$="4"],[href$="9"]) { --directory-tint:#57492c; --directory-ink:#f0dab0; --directory-hover:#695936; --directory-border:#958051; }
+html.dark-mode .directory-tags a:is([href$="2"],[href$="7"]) { --directory-tint:#563a46; --directory-ink:#f2c3d5; --directory-hover:#684855; --directory-border:#987082; }
+html.dark-mode :is(.directory-columns a,.directory-tags a) { background:var(--directory-tint); color:var(--directory-ink); box-shadow:inset 0 0 0 1px var(--directory-border); }
+html.dark-mode :is(.directory-columns a,.directory-tags a):hover { background:var(--directory-hover); color:var(--directory-ink); }
+.directory-panel p { font-size:14px; color:var(--text-muted); margin:8px 0; }
+.taxonomy-page :is(a,button):focus-visible { outline:2px solid var(--text-hover); outline-offset:3px; }
+.taxonomy-page #home-pagination { gap:16px; flex-wrap:wrap; }
+.taxonomy-page #home-pagination a { min-height:44px; padding:10px 0; }
+@media(max-width:1100px) and (min-width:801px) {
+    .taxonomy-layout { grid-template-columns:minmax(0,1fr) 300px; gap:20px; }
+    .taxonomy-page .directory-panel { padding:22px; }
+}
+@media(max-width:800px) {
+    .taxonomy-layout { grid-template-columns:minmax(0,1fr); margin:24px auto 40px; padding:0 20px; gap:24px; }
+    .taxonomy-page .directory-panel { padding:20px; }
+    .directory-panel-heading { gap:8px; margin-bottom:12px; }
+    .directory-panel-heading h2 { font-size:15px; }
+    .taxonomy-page .directory-columns { gap:8px 10px; margin-left:20px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    .taxonomy-page a { transition:none !important; }
+}

@@ -1,0 +1,4 @@
+.setting-tabs .setting-tab { font-family:inherit; font-size:16px; }
+.setting-panel { min-width: 0; }
+.setting-panel:focus-visible { outline: 2px solid var(--primary); outline-offset: 8px; }
+@media (max-width: 640px) { .setting-tabs .setting-tab { padding:10px 14px; } }

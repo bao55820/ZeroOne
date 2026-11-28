@@ -1,0 +1,210 @@
+{{define "post_edit.html"}}
+{{ template "header.html" dict "title" "编辑文章" "active" "post_list" }}
+<link rel="stylesheet" href="{{assetPath "/static/vendor/vditor-4.0.1/dist/index.css"}}">
+<link rel="stylesheet" href="{{assetPath "/static/css/admin/article-help.css"}}?v=20261101-editor-heading">
+
+<form id="postForm">
+    <input type="hidden" name="id" value="{{.article.ID}}">
+    <div class="grid-2 post-compose-layout">
+        <div class="card editor-shell">
+            <div class="form-group post-body-field">
+                {{template "article_editor.html" .}}
+            </div>
+        </div>
+        <div class="post-settings-sidebar">
+            <div class="card">
+                <div class="section-header"><h3 class="post-section-title">发布设置 {{template "field_help.html" dict "label" "发布设置" "text" "标题必填，摘要可留空。先选分类，再选择其下的专栏，文章必须归属于一个专栏。标签输入后按回车或逗号添加，点击候选可选用已有标签。权重范围为 0–9999，数值越大排序越靠前。文章链接设置可修改 Slug，仅允许字母、数字与连字符，留空按标题生成。保存修改不会改变文章发布状态。"}}</h3></div>
+                <div class="form-group">
+                    <div class="post-field-label"><label class="form-label" for="postTitle">文章标题 <span class="text-danger">*</span></label></div>
+                    <input type="text" id="postTitle" name="title" class="form-control" value="{{.article.Title}}" required>
+                </div>
+                <div class="form-group">
+                    <div class="post-field-label"><label class="form-label" for="postDesc">摘要</label></div>
+                    <textarea id="postDesc" name="desc" class="form-control" rows="1">{{.article.Desc}}</textarea>
+                </div>
+                <div class="form-group">
+                    <div class="post-field-label"><label class="form-label" for="navSelect">所属分类 <span class="text-danger">*</span></label></div>
+                    <select class="form-control" id="navSelect" onchange="renderColumnOptions()">
+                        <option value="0">请选择分类...</option>
+                        {{range .navs}}<option value="{{.ID}}" {{if eq .ID $.currentClassificationID}}selected{{end}}>{{.Name}}</option>{{end}}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <div class="post-field-label"><label class="form-label" for="columnSelect">所属专栏 <span class="text-danger">*</span></label></div>
+                    <select class="form-control" id="columnSelect" name="cid" onchange="refreshTagSuggest()">
+                        <option value="0">请先选择分类...</option>
+                    </select>
+                    {{if .hasDeletedCategory}}<small class="form-text text-warning">当前文章原专栏“{{.deletedCategoryName}}”已被删除，请重新选择有效专栏后再保存。</small>{{end}}
+                </div>
+                <div class="form-group">
+                    <div class="post-field-label"><label class="form-label" for="tagInput">文章标签</label></div>
+                    <div id="tagInputWrap" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:1px solid #e5e7eb;border-radius:8px;cursor:text;" onclick="document.getElementById('tagInput').focus()">
+                        <span id="tagChips" style="display:contents;"></span>
+                        <input type="text" id="tagInput" autocomplete="off" style="border:none;outline:none;flex:1;min-width:120px;padding:4px;">
+                    </div>
+                    <div id="tagSuggest" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+                </div>
+                <div class="form-group">
+                    <div class="post-field-label"><label class="form-label" for="postWeight">权重</label></div>
+                    <input type="number" id="postWeight" name="weight" min="0" max="9999" value="{{.article.Weight}}" class="form-control">
+                    <small class="form-text text-muted">首页仅用于置顶文章之间的排序，数值越大越靠前。</small>
+                </div>
+                {{template "post_presentation.html" dict "Img" .article.Img "Pinned" .article.IsPinned}}
+                <details class="post-url-settings">
+                    <summary>文章链接设置</summary>
+                    <div class="form-group">
+                        <div class="post-field-label post-field-label-split">
+                            <span class="post-field-label-main"><label class="form-label" for="slug-input">Slug</label></span>
+                            <button type="button" id="slugEditBtn" class="btn btn-outline btn-sm" onclick="toggleSlugEdit()" style="padding:2px 10px;">手动修改</button>
+                        </div>
+                        <input type="text" name="slug" id="slug-input" class="form-control" value="{{.article.Slug}}" readonly>
+                    </div>
+                </details>
+                <div class="post-compose-actions">
+                    <button type="button" onclick="submitPost()" class="btn btn-primary"><i class="fas fa-save"></i> 保存修改</button>
+                    <a href="/admin/post/list" class="btn btn-secondary">返回列表</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+{{ template "footer.html" . }}
+<script src="{{assetPath "/static/js/admin/article-help.js"}}?v=20261101-help"></script>
+<script src="{{assetPath "/static/vendor/vditor-4.0.1/dist/index.min.js"}}"></script>
+<script src="{{assetPath "/static/js/admin/article-editor.js"}}?v=20261101-vditor"></script>
+<script>
+const ALL_TAGS = [{{range .tags}}{id: {{.ID}}, name: "{{.Name}}", cid: {{.CategoryID}}},{{end}}];
+const SELECTED_TAG_NAMES = [{{range .selectedTagNames}}"{{.}}",{{end}}];
+const ALL_COLUMNS = [{{range .columns}}{id: {{.ID}}, name: "{{.Name}}", nav: {{.NavID}}},{{end}}];
+const ALL_NAVS = [{{range .navs}}{id: {{.ID}}, name: "{{.Name}}"},{{end}}];
+const CUR_CID = {{.curCid}};
+
+let selectedTags = SELECTED_TAG_NAMES.slice();
+
+function escapeTagText(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function currentCid() {
+    return parseInt(document.getElementById('columnSelect').value) || 0;
+}
+function hasTag(name) {
+    const key = name.trim().toLowerCase();
+    return selectedTags.some(function(t){ return t.toLowerCase() === key; });
+}
+function renderChips() {
+    const box = document.getElementById('tagChips');
+    box.innerHTML = '';
+    selectedTags.forEach(function(name, idx){
+        const chip = document.createElement('span');
+        chip.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:2px 8px;background:#eef2ff;color:#3730a3;border-radius:999px;font-size:13px;';
+        chip.innerHTML = escapeTagText(name) + ' <span data-idx="' + idx + '" style="cursor:pointer;font-weight:bold;">&times;</span>';
+        box.appendChild(chip);
+    });
+}
+function addTag(name) {
+    name = (name || '').trim();
+    if (!name) return;
+    if (name.length > 50) name = name.slice(0, 50);
+    if (hasTag(name)) return;
+    selectedTags.push(name);
+    renderChips();
+    refreshTagSuggest();
+}
+function removeTagAt(idx) {
+    selectedTags.splice(idx, 1);
+    renderChips();
+    refreshTagSuggest();
+}
+function refreshTagSuggest() {
+    const cid = currentCid();
+    const box = document.getElementById('tagSuggest');
+    box.innerHTML = '';
+    if (!cid) return;
+    const list = ALL_TAGS.filter(function(t){ return (t.cid === 0 || t.cid === cid) && !hasTag(t.name); });
+    if (list.length === 0) return;
+    list.forEach(function(t){
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.style.cssText = 'padding:2px 10px;border:1px dashed #cbd5e1;background:#fff;border-radius:999px;cursor:pointer;font-size:13px;';
+        btn.innerHTML = '+ ' + escapeTagText(t.name) + (t.cid === 0 ? ' <span style="color:#f59e0b;">(全局)</span>' : '');
+        btn.onclick = function(){ addTag(t.name); };
+        box.appendChild(btn);
+    });
+}
+document.getElementById('tagChips').addEventListener('click', function(e){
+    const x = e.target.closest('[data-idx]');
+    if (x) removeTagAt(parseInt(x.getAttribute('data-idx')));
+});
+(function initTagInput(){
+    const input = document.getElementById('tagInput');
+    // 只要输入框内出现中/英文逗号，就把逗号前的每一段生成 chip，
+    // 逗号后剩余的内容留在输入框继续编辑。可覆盖手动输入、输入法逗号、以及粘贴一整段逗号分隔文本。
+    function flushCommas() {
+        if (!/[,，]/.test(input.value)) return;
+        const parts = input.value.split(/[,，]/);
+        const tail = parts.pop();
+        parts.forEach(function(p){ addTag(p); });
+        input.value = tail;
+    }
+    input.addEventListener('input', flushCommas);
+    input.addEventListener('keydown', function(e){
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            addTag(input.value);
+            input.value = '';
+        } else if (e.key === 'Backspace' && input.value === '' && selectedTags.length) {
+            removeTagAt(selectedTags.length - 1);
+        }
+    });
+    input.addEventListener('blur', function(){
+        flushCommas();
+        if (input.value.trim()) { addTag(input.value); input.value = ''; }
+    });
+})();
+
+function renderColumnOptions() {
+    const navId = parseInt(document.getElementById('navSelect').value) || 0;
+    const sel = document.getElementById('columnSelect');
+    sel.innerHTML = navId ? '<option value="0">请选择专栏...</option>' : '<option value="0">请先选择分类...</option>';
+    ALL_COLUMNS.filter(function(c){ return c.nav === navId; }).forEach(function(c){
+        const o = document.createElement('option');
+        o.value = String(c.id);
+        o.text = c.name;
+        if (c.id === CUR_CID) o.selected = true;
+        sel.appendChild(o);
+    });
+    refreshTagSuggest();
+}
+renderChips();
+renderColumnOptions();
+function toggleSlugEdit() {
+    const input = document.getElementById('slug-input');
+    const btn = document.getElementById('slugEditBtn');
+    if (input.hasAttribute('readonly')) {
+        input.removeAttribute('readonly');
+        input.focus();
+        btn.textContent = '锁定';
+    } else {
+        input.setAttribute('readonly', 'readonly');
+        btn.textContent = '手动修改';
+    }
+}
+function submitPost() {
+    if (!ArticleEditor.canSubmit()) return;
+    let id = '{{.article.ID}}';
+    let formData = new FormData(document.getElementById('postForm'));
+    formData.set('content', ArticleEditor.getValue());
+    const pendingTag = document.getElementById('tagInput');
+    if (pendingTag.value.trim()) { addTag(pendingTag.value); pendingTag.value = ''; }
+    selectedTags.forEach(function(name){ formData.append('tag_names', name); });
+    AdminCommon.request('/admin/api/article/' + id, 'PUT', formData).then(res => {
+        if(res.code === 200) {
+            Swal.fire('成功', '文章更新成功', 'success').then(() => { location.href = '/admin/post/list'; });
+        } else {
+            Swal.fire('失败', res.msg, 'error');
+        }
+    });
+}
+</script>
+{{end}}

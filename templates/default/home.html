@@ -1,0 +1,50 @@
+{{define "default/home.html"}}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.SiteName}}</title>{{template "default/head_meta.html" .}}
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/style.css"}}?v=20261101-sticky">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/home.css"}}?v=20261125">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/home-motion.css"}}?v=20261127-clean-covers">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/reading-sidebar.css"}}?v=20261127-clean-covers">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/pagination.css"}}?v=20261126-soft-selection">
+</head>
+<body class="journal-home journal-cards">
+{{template "default/nav.html" dict "setting" .setting "active" "home" "navMenu" .navMenu "SiteName" .SiteName}}
+<section class="welcome {{if .setting.HomeMotionEnabled}}welcome-motion{{end}} {{if .setting.HasCustomHomeBackground}}welcome-custom{{end}}" aria-labelledby="welcome-title">
+    {{if .heroBackground}}<img class="welcome-landscape" src="{{.heroBackground}}" alt="" hidden fetchpriority="high" decoding="async" onload="this.hidden=false">{{end}}
+    <div class="welcome-shade"></div><div class="welcome-stars" aria-hidden="true"></div>
+    <canvas class="welcome-sky" aria-hidden="true"></canvas>
+    <div class="welcome-transition" aria-hidden="true"></div>
+    <div class="welcome-copy"><p class="welcome-eyebrow">WELCOME TO MY JOURNAL</p><h1 id="welcome-title">{{.heroTitle}}</h1>{{if .heroSubtitle}}<p class="welcome-subtitle">{{.heroSubtitle}}</p>{{end}}
+    {{if .heroGroups}}
+    <nav class="welcome-groups" aria-label="选择文章分类">
+        {{range .heroGroups}}
+        <a class="welcome-group" href="{{.URL}}">
+            <span class="welcome-group-heading">
+                <strong>{{.Name}}</strong>
+                <small>{{.ArticleCount}} 篇文章</small>
+            </span>
+            <svg class="welcome-group-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </a>
+        {{end}}
+    </nav>
+    {{end}}
+    </div>
+    <a class="welcome-scroll" href="#reading" aria-label="向下滑动进入首页"><span aria-hidden="true">↓</span><small>向下滑动进入首页</small></a>
+</section>
+<div id="reading" class="reading-layout">
+    <div class="mobile-author">{{if .setting.Avatar}}<img src="{{.setting.Avatar}}" alt="" onerror="this.hidden=true">{{end}}<div><a href="/about">{{.profileName}}</a><p>{{.setting.Motto}}</p></div></div>
+    <main class="journal-main">
+        <div id="home-feed">{{template "default/feed.html" .}}</div>
+        {{if not .total}}<div class="journal-empty"><h3>新的故事，正在酝酿。</h3><p>还没有发布文章，欢迎稍后再来。</p></div>{{end}}
+        {{template "default/pagination.html" dict "id" "home-pagination" "label" "文章分页" "page" .page "totalPages" .totalPages "pages" .homePages "urls" .homePageURLs "total" .total}}
+    </main>
+    {{template "default/home_sidebar.html" .}}
+</div>
+{{template "default/footer.html" dict "setting" .setting "minimalHome" true "quietBackground" true}}
+<script src="{{assetPath "/static/js/default/home-motion.js"}}?v=20261127-static-background" defer></script>
+<script src="{{assetPath "/static/js/default/home.js"}}?v=20261126-motion-state" defer></script>
+</body></html>
+{{end}}

@@ -1,0 +1,28 @@
+{{define "nav_tree.html"}}
+{{if .classificationManagement}}
+{{template "header.html" dict "title" "分类管理" "active" "classifications" "titleHelp" "分类组织专栏。展示开关只控制前台分类入口，不改变文章发布状态。"}}
+{{else}}
+{{template "header.html" dict "title" "专栏管理" "active" "nav_tree" "titleHelp" "关闭「前台展示」会隐藏专栏入口。已发布文章和原有链接仍可访问。"}}
+{{end}}
+<link rel="stylesheet" href="{{assetPath "/static/css/admin/content-tabs.css"}}?v=20261127-red-blue">
+<link rel="stylesheet" href="{{assetPath "/static/css/admin/taxonomy.css"}}?v=20261127-column-visibility">
+<section class="tax-page" data-taxonomy-mode="{{if .classificationManagement}}classifications{{else}}columns{{end}}">
+    {{if not .classificationManagement}}<div id="taxTabs" class="post-tabs tax-tabs" role="tablist" aria-label="分类"></div>{{end}}
+    <div class="tax-panel" id="treeRoot" aria-busy="true" tabindex="-1"><div class="tax-empty">正在加载分类与专栏…</div></div>
+    <p id="taxNotice" class="tax-notice" role="status" aria-live="polite"></p>
+</section>
+<dialog id="taxDrawer" class="tax-drawer" aria-labelledby="taxDrawerTitle">
+    <form id="taxForm">
+        <header class="tax-drawer-header"><div><p id="taxDrawerKind">分类</p><h2 id="taxDrawerTitle">新建分类</h2></div><button type="button" class="tax-icon" data-action="close-drawer" aria-label="关闭编辑">×</button></header>
+        <div class="tax-drawer-body">
+            <div class="form-group"><label for="taxName" id="taxNameLabel">分类名称</label><input class="form-control" id="taxName" name="name" required maxlength="50" autocomplete="off"></div>
+            <div class="form-group" id="taxClassificationField"><label for="taxClassification">所属分类</label><select class="form-control" id="taxClassification" name="classification_id"></select><small>更换分类后，专栏中的文章和标签保持原有归属。</small></div>
+            <div class="form-group" id="taxShowField"><label class="tax-show-label" for="taxShow">在前台展示 <input type="checkbox" role="switch" class="tax-switch" id="taxShow" name="show"></label><small>只控制分类入口展示，文章发布状态不受影响。</small></div>
+            <p id="taxFormError" class="tax-error" role="alert"></p>
+        </div>
+        <footer class="tax-drawer-footer"><button type="button" class="btn btn-secondary" data-action="close-drawer">取消</button><button type="submit" id="taxSave" class="btn btn-primary">保存</button></footer>
+    </form>
+</dialog>
+<script defer src="{{assetPath "/static/js/admin/taxonomy.js"}}?v=20261127-column-visibility"></script>
+{{template "footer.html" .}}
+{{end}}

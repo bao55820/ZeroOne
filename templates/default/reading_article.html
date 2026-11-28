@@ -1,0 +1,22 @@
+{{define "default/reading_article.html"}}
+{{$a := .article}}
+<article class="reading-article" data-article-id="{{$a.ID}}">
+    <div class="reading-copy">
+        <div class="reading-card-heading">
+        <h2><a href="/post/{{if $a.Slug}}{{pathEscape $a.Slug}}{{else}}{{$a.ID}}{{end}}" title="{{$a.Title}}">{{$a.Title}}</a></h2>
+        {{if $a.Img}}<a class="reading-cover" href="/post/{{if $a.Slug}}{{pathEscape $a.Slug}}{{else}}{{$a.ID}}{{end}}" aria-label="阅读：{{$a.Title}}"><img src="{{$a.Img}}" alt="" loading="lazy" decoding="async" onerror="this.parentElement.hidden=true"></a>{{end}}
+        </div>
+        {{if $a.Desc}}<p class="reading-summary">{{$a.Desc}}</p>{{end}}
+        <div class="reading-card-footer">
+        <div class="reading-taxonomy">
+            {{if and $a.Category (not $a.Category.Hidden)}}<a class="reading-column" href="/column/{{pathEscape $a.Category.Name}}">{{$a.Category.Name}}</a>{{end}}
+            {{range $a.Tags}}<a class="reading-tag" href="/tags?id={{.ID}}">{{.Name}}</a>{{end}}
+        </div>
+        <div class="reading-meta">
+            <time datetime="{{.date}}">{{.date}}</time>
+            {{if .showReadCount}}<span class="js-read-count" data-article-id="{{$a.ID}}">{{$a.ReadCount}} 次阅读</span>{{end}}
+        </div>
+        </div>
+    </div>
+</article>
+{{end}}

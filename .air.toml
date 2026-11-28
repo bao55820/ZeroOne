@@ -1,0 +1,17 @@
+root = "."
+tmp_dir = "temp/air"
+
+[build]
+cmd = "mkdir -p temp/air && go build -o ./temp/air/zeroone ."
+bin = "./temp/air/zeroone"
+include_ext = ["go", "html", "tpl", "yaml", "toml"]
+exclude_dir = ["temp", "vendor", "logs", "static", "upload", "backups", "output", "bin", "tools", "ops", ".trae", ".trae-html-share-packages", "templates/proposals"]
+exclude_regex = ["_test.go"]
+delay = 1000
+log = "build-errors.log"
+stop_on_error = true
+send_interrupt = true
+kill_delay = "10s"
+
+[misc]
+clean_on_exit = true

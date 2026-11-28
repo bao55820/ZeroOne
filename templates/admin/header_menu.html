@@ -1,0 +1,18 @@
+{{define "header_menu.html"}}
+<div class="admin-user-menu">
+    <button type="button" class="admin-user-trigger" aria-label="管理员账号操作" aria-expanded="false" aria-controls="admin-user-dropdown">
+        <span class="admin-user-avatar">A</span>
+        <span class="admin-user-label">
+            <span style="display:block;font-size:14px;font-weight:700;color:var(--text-main);line-height:1.1;">管理员</span>
+            <span style="display:block;font-size:12px;color:var(--text-muted);margin-top:2px;">后台账户</span>
+        </span>
+        <i class="fas fa-chevron-down" style="font-size:12px;color:var(--text-muted);"></i>
+    </button>
+    <div class="admin-user-dropdown" id="admin-user-dropdown" hidden>
+        <a href="/admin/account/security"><i class="fas fa-key"></i><span>账号安全</span></a>
+        <button type="button" id="admin-clear-cache"><i class="fas fa-broom" aria-hidden="true"></i><span>清理缓存</span></button>
+        <div class="divider"></div>
+        <button type="button" onclick="logout()" class="danger-item"><i class="fas fa-sign-out-alt"></i><span>退出登录</span></button>
+    </div>
+</div>
+{{end}}

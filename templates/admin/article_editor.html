@@ -1,0 +1,17 @@
+{{define "article_editor.html"}}
+<div class="section-header article-editor-controls">
+    <div class="post-field-label"><h3 class="article-editor-label">正文内容</h3>{{template "field_help.html" dict "label" "编辑模式" "text" "可视化：直接使用工具栏排版；即时渲染：输入 Markdown 时实时显示排版；Markdown：编辑源码并查看预览。切换时保留当前正文。"}}</div>
+    <div class="article-mode-controls">
+    <label class="article-mode-label" for="articleEditorMode">编辑模式</label>
+    <select id="articleEditorMode" class="article-mode-select" disabled>
+        <option value="wysiwyg">可视化</option>
+        <option value="ir">即时渲染</option>
+        <option value="sv">Markdown</option>
+    </select>
+    </div>
+    <a href="/admin/post/list" class="post-back-link">← 返回列表</a>
+</div>
+<textarea id="articleContent" name="content" hidden>{{if .article}}{{.article.Content}}{{end}}</textarea>
+<div id="articleEditor" data-assets="{{assetPath "/static/vendor/vditor-4.0.1"}}" aria-label="文章正文编辑器"></div>
+<p id="articleEditorStatus" class="article-editor-status" role="status">正在加载编辑器…</p>
+{{end}}

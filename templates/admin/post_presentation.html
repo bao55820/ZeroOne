@@ -1,0 +1,17 @@
+{{define "post_presentation.html"}}
+<div class="form-group post-cover-field">
+    <label for="coverFile" class="form-label">文章封面</label>
+    <img id="coverPreview" {{if .Img}}src="{{.Img}}"{{else}}hidden{{end}} alt="文章封面预览" style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#f8fafc;border-radius:6px;margin-bottom:10px">
+    <input id="coverFile" type="file" name="cover_file" accept="image/jpeg,image/png,image/webp" class="form-control" aria-describedby="coverHint">
+    <input type="hidden" id="coverRemove" name="cover_remove" value="0">
+    <div style="display:flex;gap:12px;margin-top:8px"><button type="button" id="coverClear" class="btn btn-secondary btn-sm">移除封面</button><button type="button" id="coverReset" class="btn btn-secondary btn-sm">恢复原封面</button></div>
+    <small id="coverHint" class="form-text text-muted">JPG / PNG / WebP，最大 5MB。等比例完整展示，保存文章后生效。</small>
+</div>
+<div class="form-group" style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+    <label for="postPinned" class="form-label" style="margin:0">首页置顶</label>
+    <input type="hidden" name="pin_present" value="1">
+    <span class="post-pin-switch"><input type="checkbox" role="switch" id="postPinned" name="is_pinned" value="1" {{if .Pinned}}checked{{end}}><span aria-hidden="true"></span></span>
+</div>
+<style>.post-pin-switch{position:relative;width:38px;height:22px;display:inline-block;flex-shrink:0}.post-pin-switch input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;z-index:1;cursor:pointer}.post-pin-switch>span{display:block;width:38px;height:22px;border-radius:999px;background:#d4d9df;transition:background .2s}.post-pin-switch>span:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;border-radius:50%;background:#fff;transition:transform .2s}.post-pin-switch input:checked+span{background:var(--success)}.post-pin-switch input:checked+span:before{transform:translateX(16px)}.post-pin-switch input:focus-visible+span{outline:2px solid #2563eb;outline-offset:3px}#coverPreview[hidden]{display:none}</style>
+<script src="{{assetPath "/static/js/admin/post-presentation.js"}}" defer></script>
+{{end}}

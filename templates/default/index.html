@@ -1,0 +1,201 @@
+{{define "default/index.html"}}
+{{if not .minimalHome}}
+{{template "default/article_list.html" .}}
+{{else}}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{if .columnName}}{{.columnName}} - {{else if .keyword}}文章搜索 - {{end}}{{.SiteName}}</title>
+    {{ template "default/head_meta.html" . }}
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/style.css"}}?v=20261101-sticky">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/pagination.css"}}?v=20261126-soft-selection">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sub-tags-box { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+        .sub-tag-btn.active { border-color: var(--primary); background: var(--dropdown-hover-bg); color: var(--primary-hover); font-weight: 500; }
+        .tag-label { font-size: .85rem; color: var(--text-muted); }
+        .landing-about-text { margin: 16px 0 0; max-width: 640px; color: var(--text-muted); font-size: .95rem; line-height: 1.8; overflow-wrap: anywhere; }
+        .filter-alert { color: var(--text-muted); padding: 0 0 20px; display: flex; justify-content: space-between; gap: 16px; overflow-wrap: anywhere; }
+        .filter-alert a { flex-shrink: 0; color: var(--primary); }
+        .pagination, .page-numbers { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .pagination { margin-top: 40px; padding-bottom: 20px; }
+        .page-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 10px 14px; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); border-radius: 999px; font-weight: 500; }
+        .page-btn:hover, .page-btn.is-current { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .page-info { color: var(--text-muted); font-size: .9rem; }
+        .empty-state { padding: 40px 0; color: var(--text-muted); }
+        .site-search input { min-width: 0; min-height: 44px; }
+        .site-search button { min-width: 56px; min-height: 44px; flex-shrink: 0; white-space: nowrap; }
+        .notice-text { font-size: .94rem; color: var(--text-muted); line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .minimal-home { min-height: 100vh; display: flex; flex-direction: column; }
+        .minimal-home > .home-container { width: 100%; max-width: var(--home-content-width); flex: 1; }
+        .minimal-home .main-wrapper { display: block; margin: var(--page-content-top) 0 var(--page-content-bottom); overflow: visible; }
+        .home-heading { margin-bottom: 8px; }
+        .home-directory h1 { margin: 0; font-size: clamp(1.3rem, 3vw, 1.65rem); line-height: 1.4; font-weight: 500; letter-spacing: -.025em; }
+        .home-directory-intro { margin: 0; font-size: 1rem; color: var(--text-muted); line-height: 1.8; }
+        .home-reading-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 24px; margin-top: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+        .home-reading-tools .list-search { width: 280px; max-width: 100%; flex: 0 1 280px; }
+        .home-topic-list { display: flex; align-items: center; flex-wrap: wrap; flex: 0 1 auto; max-width: 100%; min-width: 0; gap: 8px; margin: 0; }
+        .home-topic-link, .sub-tag-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 6px 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-card); color: var(--text-main); font-size: .86rem; overflow-wrap: anywhere; transition: border-color .18s ease, background-color .18s ease, color .18s ease; }
+        .home-topic-name { font-size: .95rem; font-weight: 400; overflow-wrap: anywhere; }
+        .home-topic-count { flex-shrink: 0; color: var(--text-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+        .home-topic-link:is(:hover, :focus-visible) .home-topic-name { color: var(--primary-hover); }
+        .home-topic-link:is(:hover, :focus-visible), .sub-tag-btn:is(:hover, :focus-visible) { border-color: var(--primary); background: var(--dropdown-hover-bg); color: var(--primary-hover); }
+        .home-topic-label { margin-right: 4px; color: var(--text-muted); font-size: .875rem; }
+        .home-topic-heading { color: var(--text-main); font-size: 1rem; font-weight: 600; white-space: nowrap; }
+        .home-recent-post { padding: 20px 0; border-bottom: 1px solid var(--border); }
+        .home-recent-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; color: var(--text-muted); font-size: .875rem; }
+        .home-recent-post h2 { margin: 8px 0 0; font-size: 1.3rem; line-height: 1.6; font-weight: 500; overflow-wrap: anywhere; }
+        .home-recent-post h2 a { display: inline-block; }
+        .home-recent-summary { margin: 5px 0 0; color: var(--text-muted); font-size: 1rem; line-height: 1.8; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+        .home-recent-row { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 0; }
+        .home-recent-date { flex-shrink: 0; color: var(--text-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+        .home-row-separator { flex-shrink: 0; color: var(--text-muted); }
+        .home-recent-row h2 { flex: 0 1 auto; min-width: 0; max-width: 40%; margin: 0; font-size: 1rem; font-weight: 400; }
+        .home-recent-row h2 a { display: block; min-height: 44px; line-height: 44px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        .home-recent-row .home-recent-summary { display: block; flex: 1; min-width: 0; margin: 0; white-space: nowrap; text-overflow: ellipsis; }
+        .home-read-more { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 4px; color: var(--primary); font-size: .875rem; }
+        .home-recent-row .home-read-more { flex: 0 0 96px; justify-content: flex-end; margin: 0 0 0 auto; white-space: nowrap; }
+        .article-preview-excerpt { display: flex; align-items: center; gap: 12px; min-width: 0; margin-top: 5px; }
+        .article-preview-excerpt .home-recent-summary { flex: 0 1 auto; min-width: 0; margin: 0; }
+        .article-preview-excerpt .home-read-more { flex-shrink: 0; margin-top: 0; white-space: nowrap; }
+        .home-recent-post h2 a, .home-read-more { text-decoration-line: underline; text-decoration-color: transparent; text-decoration-thickness: 1px; text-underline-offset: .22em; transition: color .18s ease, text-decoration-color .18s ease; }
+        .home-recent-post h2 a:is(:hover, :focus-visible), .home-read-more:is(:hover, :focus-visible) { color: var(--primary-hover); text-decoration-color: currentColor; }
+        .home-archive-link { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; padding: 16px 0; }
+        .home-archive-link strong { display: block; font-size: .95rem; font-weight: 500; }
+        .home-archive-link small { display: block; margin-top: 4px; color: var(--text-muted); font-size: .84rem; }
+        .home-archive-link > span { color: var(--text-muted); }
+        .minimal-home .footer { margin-top: 0; }
+        .minimal-home .list-notice { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+        .minimal-home a:focus-visible, .minimal-home summary:focus-visible, .site-search :focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+        .minimal-list { min-height: 100vh; display: flex; flex-direction: column; }
+        .minimal-list > .home-container { width: 100%; max-width: var(--home-content-width); flex: 1; }
+        .minimal-list .main-wrapper { margin: var(--page-content-top) 0 var(--page-content-bottom); display: block; overflow: visible; }
+        .list-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; color: var(--text-muted); font-size: 1rem; }
+        .list-heading { margin-bottom: 28px; }
+        .list-heading h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.4rem); line-height: 1.3; font-weight: 600; letter-spacing: -.03em; overflow-wrap: anywhere; }
+        .list-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding-bottom: 24px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+        .list-count { color: var(--text-muted); font-size: .85rem; }
+        .list-search { width: 280px; max-width: 100%; }
+        .list-search input { background: transparent; border-radius: 8px; font-size: .88rem; }
+        .list-search button { background: transparent; color: var(--text-main); border: 1px solid var(--border); border-radius: 8px; font-size: .88rem; }
+        .list-search button:hover { border-color: var(--primary); color: var(--primary); }
+        .minimal-list .pagination { justify-content: space-between; gap: 16px; margin-top: 28px; padding: 0; }
+        .minimal-list .page-btn { background: transparent; box-shadow: none; border-color: transparent; border-radius: 6px; font-size: .88rem; }
+        .minimal-list .page-btn:hover { background: var(--bg-card); color: var(--primary); }
+        .minimal-list .page-btn.is-current { background: var(--bg-card); border-color: var(--border); color: var(--text-main); }
+        .list-notice { margin-top: 36px; color: var(--text-muted); font-size: .85rem; }
+        .list-notice summary { width: fit-content; min-height: 44px; padding: 10px 0; cursor: pointer; }
+        .list-notice .notice-text { margin: 8px 0 0; font-size: .88rem; }
+        .list-empty { padding: 44px 0; }
+        .list-empty h2 { font-size: 1rem; color: var(--text-main); font-weight: 500; }
+        .list-empty p { margin: 8px 0; font-size: .9rem; color: var(--text-muted); }
+        .list-empty a { display: inline-block; padding: 10px 0; color: var(--primary); }
+        .minimal-list .footer { margin-top: 0; }
+        .minimal-list a:focus-visible, .minimal-list summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+        @media (prefers-reduced-motion: reduce) { .minimal-list, .minimal-list *, .minimal-home, .minimal-home * { transition: none !important; animation: none !important; } }
+        @media (max-width: 768px) {
+            .minimal-home .main-wrapper { margin: 28px 0 40px; }
+            .home-heading { margin-bottom: 8px; }
+            .home-reading-tools .list-search { flex-basis: 100%; width: 100%; }
+            .home-recent-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px 0; }
+            .home-recent-row .home-row-separator { display: none; }
+            .home-recent-row h2 { max-width: none; }
+            .home-recent-row h2 a { min-height: 44px; line-height: 1.6; white-space: normal; overflow-wrap: anywhere; }
+            .home-recent-row .home-recent-summary { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+            .home-recent-row .home-read-more { justify-self: end; margin: 0; }
+            .home-archive-link { margin-top: 12px; }
+            .minimal-list .main-wrapper { margin: 28px 0 40px; }
+            .list-breadcrumb { margin-bottom: 20px; }
+            .list-heading { margin-bottom: 24px; }
+            .list-toolbar { gap: 12px; }
+            .list-search { width: 100%; }
+            .minimal-list .pagination { justify-content: center; }
+        }
+    </style>
+</head>
+<body class="{{if .minimalHome}}minimal-home{{else}}minimal-list{{end}}">
+    {{$navActive := "articles"}}{{if .minimalHome}}{{$navActive = "home"}}{{end}}
+    {{ template "default/nav.html" dict "setting" .setting "active" $navActive "categories" .categories "activeCat" .activeCat "activeNav" .activeNav "navMenu" .navMenu "activeColumn" .activeColumn "SiteName" .SiteName }}
+    <div class="container home-container">
+        <div class="main-wrapper">
+            <main class="post-list-area">
+                {{if .minimalHome}}
+                <section class="home-directory" aria-labelledby="home-directory-title">
+                    <header class="home-heading">
+                        <h1 id="home-directory-title">最新文章</h1>
+                    </header>
+                    <p class="home-directory-intro">按主题阅读，或在归档中浏览全部文章。</p>
+                    <div class="home-reading-tools">
+                        <nav class="home-topic-list" aria-label="专栏导航">
+                            <span class="home-topic-label home-topic-heading">专栏</span>
+                            {{range .landingColumns}}
+                            <a class="home-topic-link" href="/column/{{pathEscape .Name}}"><span class="home-topic-name">{{.Name}}</span><span class="home-topic-count">{{index $.colCountMap .ID}} 篇</span></a>
+                            {{else}}<span class="home-topic-label">暂无专栏</span>{{end}}
+                        </nav>
+                        <form action="/" method="get" class="search-box site-search list-search" role="search" autocomplete="off">
+                            <input type="search" name="q" placeholder="搜索文章…" aria-label="文章关键词" autocomplete="off">
+                            <button type="submit">搜索</button>
+                        </form>
+                    </div>
+                    <div class="home-recent-list">
+                        {{range .recentArticles}}
+                        {{template "default/article_preview.html" dict "article" . "date" (index $.recentArticleDates .ID) "compact" true}}
+                        {{else}}<p class="empty-state">还没有发布文章，内容整理中。</p>{{end}}
+                    </div>
+                    <a class="home-archive-link" href="/archive"><div><strong>查看全部文章</strong><small>{{.total}} 篇文章 · 按时间浏览</small></div><span aria-hidden="true">&rarr;</span></a>
+                </section>
+                {{if .visibleAboutContent}}<details class="list-notice"><summary>站点公告</summary><div id="about-summary-text" class="notice-text">{{.visibleAboutContent}}</div></details>{{end}}
+                {{else}}
+                    <nav class="list-breadcrumb" aria-label="当前位置">
+                        <a href="/">首页</a><span aria-hidden="true">/</span>
+                        {{if and .activeColumn .activeNav}}<a href="/nav/{{pathEscape .activeNav}}">{{.activeNav}}</a><span aria-hidden="true">/</span>{{end}}
+                        <span aria-current="page">{{if .columnName}}{{.columnName}}{{else if .activeCat}}{{.activeCat}}{{else}}文章搜索{{end}}</span>
+                    </nav>
+                    <header class="list-heading">
+                        <h1>{{if .columnName}}{{.columnName}}{{else if .activeCat}}{{.activeCat}}{{else}}文章搜索{{end}}</h1>
+                        {{if .columnDesc}}<div class="landing-about-text">{{renderMarkdownInline .columnDesc}}</div>{{end}}
+                    </header>
+                    {{ if .navSubColumns }}
+                    <nav class="sub-tags-box" aria-label="选择专栏"><span class="tag-label">专栏</span><a href="{{.listBasePath}}{{if .keyword}}?q={{urlquery .keyword}}{{end}}" class="sub-tag-btn active" aria-current="page">全部</a>
+                    {{ range .navSubColumns }}<a href="/column/{{pathEscape .Name}}{{if $.keyword}}?q={{urlquery $.keyword}}{{end}}" class="sub-tag-btn">{{.Name}}</a>{{ end }}</nav>
+                    {{ end }}
+                    {{ if .columnTags }}
+                    <nav class="sub-tags-box" aria-label="标签筛选"><span class="tag-label">标签</span><a href="{{.listBasePath}}{{if .keyword}}?q={{urlquery .keyword}}{{end}}" class="sub-tag-btn {{if not $.activeTag}}active{{end}}" {{if not .activeTag}}aria-current="page"{{end}}>全部</a>
+                    {{ range .columnTags }}<a href="{{$.listBasePath}}?tag={{urlquery .Name}}{{if $.keyword}}&amp;q={{urlquery $.keyword}}{{end}}" class="sub-tag-btn {{if eq $.activeTag .Name}}active{{end}}" {{if eq $.activeTag .Name}}aria-current="page"{{end}}>{{.Name}}</a>{{ end }}</nav>
+                    {{ end }}
+                    <div class="list-toolbar">
+                        <span class="list-count">{{if or .keyword .activeTag}}找到{{else}}共{{end}} {{.total}} 篇文章</span>
+                        <form action="{{.listBasePath}}" method="get" class="search-box site-search list-search" role="search" autocomplete="off">
+                            {{if .activeTag}}<input type="hidden" name="tag" value="{{.activeTag}}">{{end}}
+                            {{if and .activeCat (eq .listBasePath "/")}}<input type="hidden" name="category" value="{{.activeCat}}">{{end}}
+                            <input type="search" name="q" value="{{.keyword}}" placeholder="{{if .activeCat}}搜索当前专栏…{{else}}搜索文章…{{end}}" aria-label="文章关键词" autocomplete="off">
+                            <button type="submit">搜索</button>
+                        </form>
+                    </div>
+                    {{if .keyword}}<div class="filter-alert"><span>关键词：<strong>{{.keyword}}</strong></span><a href="{{.listBasePath}}{{if .activeTag}}?tag={{urlquery .activeTag}}{{else if and .activeCat (eq .listBasePath "/")}}?category={{urlquery .activeCat}}{{end}}">清除搜索</a></div>{{end}}
+                    <div class="article-list">
+                        {{range .articles}}
+                        {{template "default/article_preview.html" dict "article" . "date" (index $.CreatedAtMap .ID) "showReadCount" $.settingExt.ShowReadCount}}
+                        {{else}}
+                        <div class="list-empty">
+                            <h2>{{if or .keyword .activeTag}}没有找到匹配的文章{{else}}这个专栏还没有文章{{end}}</h2>
+                            <p>{{if or .keyword .activeTag}}试试其他关键词，或查看全部文章。{{else}}内容整理中，先去其他专栏看看。{{end}}</p>
+                            <a href="{{if or .keyword .activeTag}}{{.listBasePath}}{{if and .activeCat (eq .listBasePath "/")}}?category={{urlquery .activeCat}}{{end}}{{else}}/{{end}}">{{if or .keyword .activeTag}}查看全部文章{{else}}返回首页{{end}}</a>
+                        </div>
+                        {{end}}
+                    </div>
+                    {{ if gt .totalPages 1 }}
+                    {{template "default/pagination.html" dict "label" "文章分页" "page" .page "totalPages" .totalPages "pages" .pageNumbers "urls" .readingPageURLs "total" .total}}
+                    {{ end }}
+                    {{if .visibleAboutContent}}<details class="list-notice"><summary>站点公告</summary><div id="about-summary-text" class="notice-text">{{.visibleAboutContent}}</div></details>{{end}}
+                {{end}}
+            </main>
+        </div>
+    </div>
+    {{ template "default/footer.html" dict "setting" .setting "minimalHome" .minimalHome "quietBackground" true }}
+</body>
+</html>
+{{end}}
+{{end}}

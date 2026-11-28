@@ -1,0 +1,71 @@
+{{define "default/home_sidebar.html"}}
+<aside class="journal-sidebar" aria-label="博主、最新发布与公告" tabindex="0">
+    {{if .articleReading}}
+    <section class="article-toc-card" aria-labelledby="article-toc-heading">
+        <h2 id="article-toc-heading" class="sidebar-heading"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>目录</h2>
+        <div class="article-reading-status"><span>阅读进度</span><span id="article-reading-percent">0%</span></div>
+        <progress id="article-reading-progress" class="article-reading-progress" value="0" max="100" aria-label="正文阅读进度">0%</progress>
+        <nav id="articleToc" class="toc-list" aria-label="文章目录"></nav>
+        <p id="article-toc-empty" class="article-toc-empty">本文暂无标题目录</p>
+    </section>
+    {{end}}
+    {{if .aboutReading}}
+    <section class="about-toc" aria-labelledby="about-toc-heading" hidden>
+        <h2 id="about-toc-heading">目录</h2>
+        <div class="about-reading-label"><span>阅读进度</span><span id="about-reading-percent">0%</span></div>
+        <progress id="about-reading-progress" value="0" max="100" aria-label="关于页正文阅读进度">0%</progress>
+        <nav id="about-toc-links" aria-label="关于页正文目录"></nav>
+    </section>
+    {{end}}
+    <section class="author-panel">
+        <a href="/about" class="author-avatar" aria-label="关于{{.profileName}}">
+            <svg class="avatar-fallback" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="29" r="12"/><path d="M18 68v-6a22 22 0 0 1 44 0v6"/></svg>
+            {{if .setting.Avatar}}<img src="{{.setting.Avatar}}" alt="{{.profileName}}的头像" loading="lazy" onerror="this.hidden=true">{{end}}
+        </a>
+        <h2 class="author-name"><a href="/about">{{.profileName}}</a></h2>
+        {{if .setting.ProfileIntro}}<div class="author-intro">{{renderMarkdownInline .setting.ProfileIntro}}</div>{{else}}<p class="author-intro">{{.setting.Motto}}</p>{{end}}
+        <nav class="author-stats" aria-label="内容统计">
+            <a href="/archive"><strong>{{if .sharedSidebar}}{{.siteArticleTotal}}{{else}}{{.total}}{{end}}</strong><span>文章</span></a>
+            <a href="/topics#categories"><strong>{{if .homeColumns}}{{len .homeColumns}}{{else}}0{{end}}</strong><span>专栏</span></a>
+            <a href="/topics#tags"><strong>{{if .homeTags}}{{len .homeTags}}{{else}}0{{end}}</strong><span>标签</span></a>
+        </nav>
+    </section>
+    <section class="latest-panel">
+        <h2 class="sidebar-heading"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6m3-3v5l3 2"/></svg>最新发布</h2>
+        <div class="latest-posts">
+        {{range .latestArticles}}
+            <a class="latest-post" href="/post/{{if .Slug}}{{pathEscape .Slug}}{{else}}{{.ID}}{{end}}">
+                {{if .Img}}<span class="latest-cover"><img src="{{.Img}}" alt="" loading="lazy" decoding="async" onerror="this.parentElement.hidden=true"></span>{{end}}
+                <div><h3>{{.Title}}</h3><time datetime="{{index $.latestDates .ID}}">{{index $.latestDates .ID}}</time></div>
+            </a>
+        {{else}}<p class="author-intro">内容整理中。</p>{{end}}
+        </div>
+    </section>
+    {{if .visibleAboutContent}}
+    <section class="home-notice">
+        <h2 class="sidebar-heading"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 10v4h4l10 4V6l-10 4H4zm4 4 1 6h3l-1-5m10-5v4"/></svg>公告</h2>
+        <p>{{.visibleAboutContent}}</p>
+    </section>
+    {{end}}
+</aside>
+<dialog id="profile-contact-dialog" class="profile-contact-dialog" aria-labelledby="profile-contact-title">
+    <div class="profile-dialog-heading">
+        <h2 id="profile-contact-title">联系我</h2>
+        <button type="button" class="profile-dialog-close" aria-label="关闭联系方式">×</button>
+    </div>
+    <div id="profile-email-panel" hidden>
+        <p id="profile-email-address" class="profile-email-address"></p>
+        <div class="profile-dialog-actions">
+            <a id="profile-send-email" class="profile-dialog-action" href="#">发邮件</a>
+            <button id="profile-copy-email" type="button" class="profile-dialog-action">复制邮箱</button>
+        </div>
+    </div>
+    <div id="profile-wechat-panel" hidden>
+        <img id="profile-wechat-qr" class="profile-wechat-qr" alt="微信联系方式二维码" hidden>
+        <p id="profile-qr-hint" class="profile-dialog-hint">微信扫一扫，手机上可长按识别二维码。</p>
+    </div>
+    <p id="profile-contact-status" class="profile-dialog-hint" role="status" aria-live="polite"></p>
+</dialog>
+<script src="{{assetPath "/static/js/default/reading-sidebar.js"}}?v=20261126-window-pin" defer></script>
+<script src="{{assetPath "/static/js/default/profile-contact.js"}}?v=20261126-bookmark-auto-icon" defer></script>
+{{end}}

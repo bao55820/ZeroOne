@@ -1,0 +1,22 @@
+{{define "default/profile_bookmarks.html"}}
+{{$bookmarks := false}}
+{{range .profileContacts}}{{if eq .Type "custom"}}{{$bookmarks = true}}{{end}}{{end}}
+{{if $bookmarks}}
+<section id="bookmarks" class="about-bookmarks" aria-labelledby="about-bookmarks-title">
+    <div class="about-bookmarks-heading">
+        <h2 id="about-bookmarks-title">收藏链接</h2>
+    </div>
+    <nav class="profile-bookmarks" aria-label="收藏链接">
+        {{range .profileContacts}}{{if eq .Type "custom"}}
+        <a class="profile-bookmark" href="{{.URL}}" target="_blank" rel="noopener noreferrer" title="{{.Name}}">
+            <span class="profile-bookmark-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18"/></svg>
+                <img alt="" width="22" height="22" hidden decoding="async">
+            </span>
+            <span class="profile-bookmark-copy"><span class="profile-bookmark-name">{{.Name}}</span><small class="profile-bookmark-domain"></small></span>
+        </a>
+        {{end}}{{end}}
+    </nav>
+</section>
+{{end}}
+{{end}}

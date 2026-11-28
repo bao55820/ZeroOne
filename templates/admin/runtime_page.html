@@ -1,0 +1,13 @@
+{{define "runtime_page.html"}}
+{{template "header.html" dict "title" "运行环境" "active" "sys_runtime" "setting" .setting "settingsLayout" true}}
+<link rel="stylesheet" href="{{assetPath "/static/css/admin/article-help.css"}}">
+<link rel="stylesheet" href="{{assetPath "/static/css/admin/content-tabs.css"}}?v=20261127-red-blue">
+<link rel="stylesheet" href="{{assetPath "/static/css/admin/settings-tabs.css"}}?v=20261126-unified">
+<div id="runtimePage" class="runtime-page">
+    {{template "runtime_settings.html" .}}
+</div>
+{{template "footer.html" .}}
+<script src="{{assetPath "/static/js/admin/article-help.js"}}" defer></script>
+<script src="{{assetPath "/static/js/admin/settings-tabs.js"}}?v=20261125-runtime-page" defer></script>
+<script src="{{assetPath "/static/js/admin/runtime-settings.js"}}?v=20261127-zeroone" defer></script>
+{{end}}

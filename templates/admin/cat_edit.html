@@ -1,0 +1,25 @@
+{{define "cat_edit.html"}}
+{{ template "header.html" dict "title" "编辑专栏" "active" "cat_list" }}
+<div class="page-header"><div class="page-header-title"><p>更新专栏名称、所属导航、介绍与排序。</p></div><div class="page-header-actions"><a href="/admin/cat/list" class="btn btn-secondary">返回列表</a></div></div>
+<div class="card"><form id="catForm">
+    <input type="hidden" name="id" value="{{.category.ID}}">
+    <div class="form-group"><label class="form-label">专栏名称 <span class="text-danger">*</span></label><input type="text" name="name" class="form-control" value="{{.category.Name}}" required></div>
+    <div class="form-group"><label class="form-label">所属顶部导航</label>
+        <select name="nav_id" class="form-control custom-select">
+            <option value="0" {{if eq .category.NavID 0}}selected{{end}}>不挂载（独立专栏）</option>
+            {{range .navs}}<option value="{{.ID}}" {{if eq $.category.NavID .ID}}selected{{end}}>{{.Name}}</option>{{end}}
+        </select>
+    </div>
+    <div class="form-group"><label class="form-label">排序权重</label><input type="number" name="sort" class="form-control" value="{{.category.Sort}}"></div>
+    <div class="form-group"><label class="form-label">专栏介绍</label><textarea name="desc" class="form-control" rows="4">{{.category.Desc}}</textarea></div>
+    <div class="pt-3 border-top d-flex justify-content-end"><button type="button" onclick="submitCategory()" class="btn btn-primary">保存</button></div>
+</form></div>
+{{ template "footer.html" . }}
+<script>
+function submitCategory() {
+    const id = '{{.category.ID}}';
+    const formData = new FormData(document.getElementById('catForm'));
+    AdminCommon.request('/admin/api/category/' + id, 'PUT', formData).then(res => { if (res.code === 200) Swal.fire('成功', '专栏已更新', 'success').then(() => location.href = '/admin/cat/list'); else Swal.fire('失败', res.msg || '更新失败', 'error'); });
+}
+</script>
+{{end}}

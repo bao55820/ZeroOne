@@ -1,0 +1,384 @@
+{{ define "admin/login.html" }}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零一手记 · {{if .recover}}找回密码{{else}}登录{{end}}</title>
+    <style>
+        :root {
+            --page-bg: #f8fafc;
+            --panel-bg: #ffffff;
+            --brand-bg: #111827;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --text-soft: #64748b;
+            --blue: #3b82f6;
+            --blue-hover: #2563eb;
+            --control-height: 48px;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; min-height: 100%; }
+        body { font-family: -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif; color: var(--text); background: var(--panel-bg); }
+        button, input { font: inherit; }
+        .login-layout { min-height: 100vh; min-height: 100svh; display: grid; grid-template-columns: minmax(0,1.2fr) minmax(400px,1fr); }
+        .visual-panel { min-width: 0; background: var(--brand-bg); color: #f9fafb; }
+        .visual-overlay { min-height: 100vh; min-height: 100svh; padding: 48px clamp(32px,5vw,80px); display: grid; grid-template-rows: auto 1fr; gap: 64px; }
+        .brand-chip { display: inline-flex; align-items: center; gap: 8px; width: fit-content; padding: 9px 14px; border: 1px solid #374151; border-radius: 999px; background: transparent; color: #d1d5db; font-size: 12px; font-weight: 500; letter-spacing: .04em; }
+        .brand-mark { color: var(--blue); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .hero-copy { align-self: center; padding-bottom: 64px; }
+        .hero-copy h1 { margin: 0; font-size: clamp(40px,4.4vw,72px); line-height: 1.25; letter-spacing: -.04em; font-weight: 600; }
+        .hero-copy h1 span { display: block; margin-top: 12px; color: #9ca3af; }
+        .form-panel { min-width: 0; display: flex; align-items: center; justify-content: center; padding: 40px 32px; background: var(--panel-bg); }
+        .login-card { width: 100%; max-width: 420px; padding: 36px 32px; border: 1px solid var(--border); border-radius: 16px; background: var(--panel-bg); box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+        .login-card h2 { margin: 0; font-size: 30px; line-height: 1.3; font-weight: 600; letter-spacing: -.02em; }
+        .login-form { display: flex; flex-direction: column; gap: 18px; margin-top: 28px; }
+        .field-row { margin-bottom: 8px; }
+        .field-row label { color: #475569; font-size: 13px; font-weight: 500; }
+        .input-shell { position: relative; min-width: 0; }
+        .form-control { width: 100%; height: var(--control-height); min-height: var(--control-height); padding: 0 14px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: var(--text); font-size: 14px; outline: none; box-shadow: none; transition: border-color .16s ease; }
+        .form-control::placeholder { color: #94a3b8; }
+        .form-control:focus { border-color: var(--blue); box-shadow: 0 0 0 2px #eff6ff; }
+        .with-action { padding-right: 52px; }
+        .toggle-btn { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text-soft); cursor: pointer; }
+        .toggle-btn:hover { background: var(--page-bg); color: var(--blue); }
+        .toggle-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+        .remember-label { display: inline-flex; align-items: center; gap: 8px; color: var(--text-soft); font-size: 13px; cursor: pointer; }
+        .remember-label input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); }
+        .remember-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .login-link { color: var(--text-soft); font-size: 13px; text-decoration: none; }
+        .login-link:hover { color: var(--blue); }
+        .recovery-intro { margin: 14px 0 0; font-size: 13px; color: var(--text-soft); line-height: 1.7; }
+        .recovery-message { margin: 0; color: #b91c1c; font-size: 13px; line-height: 1.7; }
+        .recovery-message.success { color: #15803d; }
+        .recovery-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .recovery-secondary { border: 0; background: transparent; color: var(--blue); padding: 8px 0; font-size: 13px; cursor: pointer; }
+        .recovery-secondary:disabled { color: var(--text-soft); cursor: not-allowed; }
+        .recovery-fields { display: flex; flex-direction: column; gap: 18px; border: 0; padding: 0; margin: 0; min-width: 0; }
+        .captcha-line { display: grid; grid-template-columns: minmax(0,1fr) 120px; gap: 10px; align-items: start; }
+        .captcha-refresh { width: 120px; height: var(--control-height); padding: 0; border: 0; border-radius: 10px; background: #fff; cursor: pointer; }
+        .captcha-image { display: block; width: 100%; height: var(--control-height); border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; object-fit: contain; }
+        .captcha-refresh:hover .captcha-image { border-color: var(--blue); }
+        .captcha-image.captcha-loading { opacity: .55; }
+        .captcha-hint { margin: 8px 0 0; color: var(--text-soft); font-size: 12px; line-height: 1.6; }
+        #captchaStatus { color: #dc2626; }
+        [hidden] { display: none !important; }
+        .btn-primary { min-height: var(--control-height); margin-top: 2px; border: 1px solid var(--blue); border-radius: 10px; background: var(--blue); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: none; transition: background-color .16s ease; }
+        .btn-primary:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+        .btn-primary:disabled { opacity: .65; cursor: not-allowed; }
+        button:focus-visible, .remember-label input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+        .footer-note { display: block; margin: 6px 0 0; text-align: center; color: var(--text-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+        .login-calendar { display:block; margin-top:6px; line-height:1.8; overflow-wrap:anywhere; }
+        .dialog-mask { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(15,23,42,.28); z-index: 100; }
+        .dialog-mask.show { display: flex; }
+        .dialog-card { width: min(360px,calc(100vw - 32px)); padding: 24px; border: 1px solid var(--border); border-radius: 14px; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+        .dialog-title { margin: 0 0 10px; font-size: 20px; font-weight: 600; }
+        .dialog-text { margin: 0; color: var(--text-soft); line-height: 1.75; font-size: 14px; }
+        .dialog-actions { margin-top: 24px; display: flex; justify-content: flex-end; }
+        .dialog-btn { min-width: 96px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--blue); color: #fff; cursor: pointer; font-weight: 500; }
+        @media(max-width:900px) {
+            .login-layout { grid-template-columns: 1fr; }
+            .visual-panel { border-right: 0; border-bottom: 1px solid var(--border); }
+            .visual-overlay { min-height: auto; padding: 32px; gap: 48px; }
+            .hero-copy { padding-bottom: 16px; }
+            .hero-copy h1 { font-size: clamp(32px,5vw,48px); }
+            .form-panel { padding: 32px 24px; }
+        }
+        @media(max-width:480px) {
+            .visual-overlay { padding: 24px; gap: 32px; }
+            .hero-copy h1 { font-size: clamp(28px,7vw,34px); }
+            .form-panel { padding: 24px 16px; }
+            .login-card { padding: 24px 20px; }
+            .captcha-line { grid-template-columns: minmax(0,1fr) 104px; gap: 8px; }
+            .captcha-refresh { width: 104px; }
+        }
+        @media(prefers-reduced-motion:reduce) { .form-control, .btn-primary { transition: none; } }
+    </style>
+</head>
+<body>
+    <main class="login-layout">
+        <section class="visual-panel" aria-labelledby="loginHeroTitle">
+            <div class="visual-overlay">
+                <span class="brand-chip"><span class="brand-mark" aria-hidden="true">01</span>零一手记</span>
+                <div class="hero-copy"><h1 id="loginHeroTitle">记录代码，<span>也记录生活。</span></h1></div>
+            </div>
+        </section>
+        <aside class="form-panel">
+            <section class="login-card" aria-labelledby="loginTitle">
+                {{if .recover}}
+                <h2 id="loginTitle">找回密码</h2>
+                <p class="recovery-intro">通过已验证的登录邮箱重置密码。</p>
+                {{if not .mailReady}}
+                <p class="recovery-message" role="status" style="margin-top:24px;">邮件服务暂不可用，请联系站点管理员恢复登录。</p>
+                <p style="margin-top:24px;"><a href="/admin/login" class="login-link">返回登录</a></p>
+                {{else}}
+                <form id="recoveryForm" class="login-form">
+                    <fieldset id="recoveryIdentity" class="recovery-fields">
+                        <div><div class="field-row"><label for="recoveryEmail">登录邮箱</label></div><input type="email" id="recoveryEmail" class="form-control" required maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false"></div>
+                        <div>
+                            <div class="field-row"><label for="recoveryCaptcha">图形验证码</label></div>
+                            <div class="captcha-line">
+                                <input type="text" id="recoveryCaptcha" class="form-control" required maxlength="8" autocomplete="off">
+                                <button type="button" class="captcha-refresh" id="recoveryCaptchaRefresh" aria-label="刷新图形验证码"><img id="recoveryCaptchaImage" class="captcha-image" alt="图形验证码" width="120" height="48"></button>
+                            </div>
+                        </div>
+                    </fieldset>
+                    <fieldset id="recoveryVerification" class="recovery-fields" hidden disabled>
+                        <p class="recovery-intro" id="recoveryTarget" style="margin:0;"></p>
+                        <div><div class="field-row"><label for="recoveryCode">邮件验证码</label></div><input type="text" id="recoveryCode" class="form-control" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="one-time-code"></div>
+                        <div><div class="field-row"><label for="recoveryPassword">新密码</label></div><input type="password" id="recoveryPassword" class="form-control" required minlength="12" maxlength="72" autocomplete="new-password" aria-describedby="recoveryPasswordRule recoveryStrength"><p id="recoveryPasswordRule" class="recovery-intro">至少 12 个字符，最多 72 字节，支持密码管理器和粘贴。</p><p id="recoveryStrength" class="recovery-intro" aria-live="polite"></p></div>
+                        <div><div class="field-row"><label for="recoveryConfirm">确认新密码</label></div><input type="password" id="recoveryConfirm" class="form-control" required minlength="12" maxlength="72" autocomplete="new-password"></div>
+                        <div class="recovery-actions"><button type="button" class="recovery-secondary" id="recoveryChangeEmail">更换邮箱 / 重新获取</button><span class="login-link">10 分钟内有效</span></div>
+                    </fieldset>
+                    <p class="recovery-message" id="recoveryMessage" role="status" aria-live="polite" hidden></p>
+                    <button type="submit" class="btn-primary" id="recoverySubmit">发送验证码</button>
+                    <a href="/admin/login" class="login-link" style="text-align:center;">返回登录</a>
+                </form>
+                {{end}}
+                {{else}}
+                <h2 id="loginTitle">登录零一手记</h2>
+                <form id="loginForm" class="login-form">
+                    <div>
+                        <div class="field-row"><label for="username">账号</label></div>
+                        <div class="input-shell"><input type="{{if .emailLogin}}email{{else}}text{{end}}" id="username" name="username" class="form-control" placeholder="{{if .emailLogin}}绑定的邮箱账号{{else}}输入账号{{end}}" required autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+                    </div>
+                    <div>
+                        <div class="field-row"><label for="password">密码</label></div>
+                        <div class="input-shell">
+                            <input type="password" id="password" name="password" class="form-control with-action" placeholder="输入密码" required autocomplete="current-password">
+                            <button type="button" id="togglePassword" class="toggle-btn" aria-label="显示密码" aria-pressed="false"></button>
+                        </div>
+                    </div>
+                    <div class="remember-row"><label class="remember-label" for="rememberLogin"><input type="checkbox" id="rememberLogin" name="rememberLogin"><span>记住登录信息</span></label><a href="/admin/recover" class="login-link">忘记密码？</a></div>
+                    <div>
+                        <div class="field-row"><label for="captcha">验证码</label></div>
+                        <div class="captcha-line">
+                            <div class="input-shell"><input type="text" id="captcha" name="captcha" class="form-control" maxlength="8" required autocomplete="off" aria-describedby="captchaStatus"></div>
+                            <button type="button" class="captcha-refresh" id="captchaRefresh" aria-label="刷新图形验证码" title="点击刷新验证码"><img id="captchaImage" class="captcha-image" alt="图形验证码" width="120" height="48"></button>
+                        </div>
+                        <p id="captchaStatus" class="captcha-hint" role="status" hidden></p>
+                    </div>
+                    <button type="submit" class="btn-primary">登录</button>
+                    <p id="loginRetry" class="recovery-message" role="status" aria-live="polite" hidden></p>
+                </form>
+                {{end}}
+                <time id="loginDateTime" class="footer-note" style="margin-top:24px;" aria-label="当前日期和时间"></time>
+                <span id="loginCalendar" class="footer-note login-calendar"></span>
+            </section>
+        </aside>
+    </main>
+    <div id="dialogMask" class="dialog-mask" aria-hidden="true">
+        <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="dialogText">
+            <h3 id="dialogTitle" class="dialog-title"></h3>
+            <p id="dialogText" class="dialog-text"></p>
+            <div class="dialog-actions"><button id="dialogConfirm" class="dialog-btn" type="button">我知道了</button></div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            const mask = document.getElementById("dialogMask");
+            const title = document.getElementById("dialogTitle");
+            const text = document.getElementById("dialogText");
+            const confirm = document.getElementById("dialogConfirm");
+            let resolver = null;
+            let previousFocus = null;
+            let timer = null;
+            window.Swal = {
+                fire(options) {
+                    return new Promise(resolve => {
+                        if (timer) clearTimeout(timer);
+                        previousFocus = document.activeElement;
+                        resolver = resolve;
+                        title.textContent = options.title || "提示";
+                        text.textContent = options.text || "";
+                        confirm.textContent = options.confirmButtonText || "我知道了";
+                        mask.classList.add("show");
+                        mask.setAttribute("aria-hidden", "false");
+                        confirm.hidden = options.showConfirmButton === false;
+                        if (confirm.hidden && options.timer) timer = setTimeout(closeDialog, options.timer);
+                        else confirm.focus();
+                    });
+                }
+            };
+            function closeDialog() {
+                if (timer) clearTimeout(timer);
+                timer = null;
+                mask.classList.remove("show");
+                mask.setAttribute("aria-hidden", "true");
+                if (previousFocus && previousFocus.focus) previousFocus.focus();
+                if (resolver) { const resolve = resolver; resolver = null; resolve(); }
+            }
+            confirm.addEventListener("click", closeDialog);
+            mask.addEventListener("click", event => { if (event.target === mask) closeDialog(); });
+            document.addEventListener("keydown", event => {
+                if (!mask.classList.contains("show")) return;
+                if (event.key === "Escape") closeDialog();
+                if (event.key === "Tab") { event.preventDefault(); if (!confirm.hidden) confirm.focus(); }
+            });
+        })();
+        {{if not .recover}}
+        const loginForm = document.getElementById("loginForm");
+        const captchaImage = document.getElementById("captchaImage");
+        const captchaInput = document.getElementById("captcha");
+        const usernameInput = document.getElementById("username");
+        const passwordInput = document.getElementById("password");
+        const rememberLoginInput = document.getElementById("rememberLogin");
+        const rememberLoginStorageKey = "admin_remember_login";
+        const togglePasswordBtn = document.getElementById("togglePassword");
+        const submitBtn = loginForm.querySelector("button[type=submit]");
+        const retryStatus = document.getElementById("loginRetry");
+        let loginBusy = false;
+        // 只缓存等待截止时间；服务端持久计数才是最终判断依据。
+        let retryUntil = Number(sessionStorage.getItem('admin_login_retry_until')) || 0;
+        function updateLoginRetry() {
+            const seconds = Math.max(0, Math.ceil((retryUntil - Date.now()) / 1000));
+            submitBtn.disabled = loginBusy || seconds > 0;
+            if (!loginBusy) submitBtn.textContent = seconds ? seconds + ' 秒后重试' : '登录';
+            retryStatus.hidden = seconds === 0;
+            retryStatus.textContent = seconds ? '登录尝试过于频繁，请等待 ' + seconds + ' 秒后重试。' : '';
+            if (!seconds) sessionStorage.removeItem('admin_login_retry_until');
+        }
+        const eyeOpenIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6Z"></path><circle cx="12" cy="12" r="3.2"></circle></svg>`;
+        const eyeClosedIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 5.3A10.9 10.9 0 0 1 12 5.2c6.3 0 9.8 6 9.8 6a16.9 16.9 0 0 1-3.5 4.2"></path><path d="M6.3 6.4A16.5 16.5 0 0 0 2.2 12s3.5 6 9.8 6a10.7 10.7 0 0 0 4.1-.8"></path><path d="M9.9 9.9a3.2 3.2 0 0 0 4.2 4.2"></path></svg>`;
+        function renderPasswordToggleIcon(visible) {
+            togglePasswordBtn.innerHTML = visible ? eyeOpenIcon : eyeClosedIcon;
+            togglePasswordBtn.setAttribute("aria-label", visible ? "隐藏密码" : "显示密码");
+            togglePasswordBtn.setAttribute("aria-pressed", String(visible));
+        }
+        function loadCaptcha() {
+            document.getElementById("captchaStatus").hidden = true;
+            captchaImage.classList.add("captcha-loading");
+            captchaImage.src = `/admin/captcha?t=${Date.now()}`;
+        }
+        function loadRememberedLogin() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(rememberLoginStorageKey) || "null");
+                if (!saved) return;
+                usernameInput.value = saved.username || "";
+                passwordInput.value = saved.password || "";
+                rememberLoginInput.checked = Boolean(saved.username || saved.password);
+            } catch (error) { localStorage.removeItem(rememberLoginStorageKey); }
+        }
+        function saveRememberedLogin(data) {
+            if (!rememberLoginInput.checked) { localStorage.removeItem(rememberLoginStorageKey); return; }
+            localStorage.setItem(rememberLoginStorageKey, JSON.stringify({ username: data.username || "", password: data.password || "" }));
+        }
+        captchaImage.addEventListener("load", () => captchaImage.classList.remove("captcha-loading"));
+        captchaImage.addEventListener("error", () => {
+            captchaImage.classList.remove("captcha-loading");
+            const status = document.getElementById("captchaStatus");
+            status.textContent = "验证码加载失败，请点击图片重试。";
+            status.hidden = false;
+        });
+        document.getElementById("captchaRefresh").addEventListener("click", loadCaptcha);
+        togglePasswordBtn.addEventListener("click", () => {
+            const visible = passwordInput.type === "password";
+            passwordInput.type = visible ? "text" : "password";
+            renderPasswordToggleIcon(visible);
+        });
+        loginForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (submitBtn.disabled) return;
+            const data = Object.fromEntries(new FormData(loginForm).entries());
+            delete data.rememberLogin;
+            loginBusy = true;
+            submitBtn.disabled = true;
+            submitBtn.textContent = "登录中…";
+            try {
+                const response = await fetch("/admin/doLogin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+                const result = await response.json();
+                if (result.retry_after > 0) {
+                    retryUntil = Date.now() + result.retry_after * 1000;
+                    sessionStorage.setItem('admin_login_retry_until', String(retryUntil));
+                }
+                if (result.code === 200) {
+                    saveRememberedLogin(data);
+                    localStorage.setItem("admin_token", result.token);
+                    await Swal.fire({ title: "登录成功", text: "正在进入控制台…", icon: "success", timer: 1000, showConfirmButton: false });
+                    window.location.replace("/admin/index");
+                    return;
+                }
+                throw new Error(result.msg || "账号、密码或验证码不正确");
+            } catch (error) {
+                await Swal.fire({ title: "登录失败", text: error.message || "请求失败，请稍后重试。", icon: "error", confirmButtonText: "我知道了" });
+                captchaInput.value = "";
+                loadCaptcha();
+            } finally {
+                loginBusy = false;
+                updateLoginRetry();
+            }
+        });
+        loadRememberedLogin();
+        renderPasswordToggleIcon(false);
+        loadCaptcha();
+        updateLoginRetry();
+        setInterval(updateLoginRetry, 1000);
+        {{end}}
+        const solarFestivals = {
+            "1-1": "元旦", "2-14": "情人节", "3-8": "妇女节", "3-12": "植树节",
+            "5-1": "劳动节", "5-4": "青年节", "6-1": "儿童节", "7-1": "建党节",
+            "8-1": "建军节", "9-10": "教师节", "10-1": "国庆节",
+            "10-31": "万圣节", "12-24": "平安夜", "12-25": "圣诞节"
+        };
+        const lunarFestivals = {
+            "正月-1": "春节", "正月-15": "元宵节", "二月-2": "龙抬头",
+            "五月-5": "端午节", "七月-7": "七夕", "七月-15": "中元节",
+            "八月-15": "中秋节", "九月-9": "重阳节", "腊月-8": "腊八节"
+        };
+        const lunarDays = ["初一","初二","初三","初四","初五","初六","初七","初八","初九","初十",
+            "十一","十二","十三","十四","十五","十六","十七","十八","十九","二十",
+            "廿一","廿二","廿三","廿四","廿五","廿六","廿七","廿八","廿九","三十"];
+        let lunarFormatter = null;
+        try {
+            const formatter = new Intl.DateTimeFormat("zh-CN-u-ca-chinese", { month: "long", day: "numeric" });
+            if (formatter.resolvedOptions().calendar === "chinese") lunarFormatter = formatter;
+        } catch (error) { /* 不支持农历的浏览器仍显示公历和星期。 */ }
+        function getLunarDate(date) {
+            if (!lunarFormatter) return null;
+            const parts = lunarFormatter.formatToParts(date);
+            const month = parts.find(part => part.type === "month");
+            const day = parts.find(part => part.type === "day");
+            if (!month || !day) return null;
+            return { month: month.value, day: Number(day.value) };
+        }
+        function getCalendarText(date) {
+            const weekday = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"][date.getDay()];
+            const festivals = [];
+            const solar = solarFestivals[`${date.getMonth() + 1}-${date.getDate()}`];
+            if (solar) festivals.push(solar);
+            const week = Math.ceil(date.getDate() / 7);
+            if (date.getMonth() === 4 && date.getDay() === 0 && week === 2) festivals.push("母亲节");
+            if (date.getMonth() === 5 && date.getDay() === 0 && week === 3) festivals.push("父亲节");
+            if (date.getMonth() === 10 && date.getDay() === 4 && week === 4) festivals.push("感恩节");
+            const lunar = getLunarDate(date);
+            const labels = [weekday];
+            if (lunar) {
+                labels.push(`农历${lunar.month}${lunarDays[lunar.day - 1] || lunar.day}`);
+                const festival = lunarFestivals[`${lunar.month}-${lunar.day}`];
+                if (festival) festivals.push(festival);
+                const tomorrow = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 12);
+                const nextLunar = getLunarDate(tomorrow);
+                if (nextLunar && nextLunar.month === "正月" && nextLunar.day === 1) festivals.push("除夕");
+            }
+            if (festivals.length) labels.push(festivals.join(" / "));
+            return labels.join(" · ");
+        }
+        let calendarDateKey = "";
+        function updateLoginDateTime(now = new Date()) {
+            const pad = value => String(value).padStart(2, "0");
+            const clock = document.getElementById("loginDateTime");
+            clock.dateTime = now.toISOString();
+            const dateKey = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+            clock.textContent = `${dateKey} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+            if (calendarDateKey !== dateKey) {
+                document.getElementById("loginCalendar").textContent = getCalendarText(now);
+                calendarDateKey = dateKey;
+            }
+        }
+        updateLoginDateTime();
+        setInterval(updateLoginDateTime, 1000);
+    </script>
+{{if .recover}}<script src="{{assetPath "/static/js/admin/email-cooldown.js"}}?v=20261101-limit"></script><script src="{{assetPath "/static/js/admin/password-feedback.js"}}?v=20261125-security"></script><script src="{{assetPath "/static/js/admin/account-recovery.js"}}?v=20261125-security"></script>{{end}}
+</body>
+</html>
+{{ end }}

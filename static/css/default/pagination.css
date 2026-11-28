@@ -1,0 +1,124 @@
+/* Shared selection colors for filters, page numbers and page sizes. */
+:root {
+    --selection-bg:#eeeaf7;
+    --selection-text:#625080;
+    --selection-border:#c5b4db;
+    --selection-hover:#f5f1fa;
+    --selection-focus:#80659f;
+}
+html.dark-mode {
+    --selection-bg:#343043;
+    --selection-text:#ded3f1;
+    --selection-border:#827296;
+    --selection-hover:#2b2834;
+    --selection-focus:#b9a2d4;
+}
+.site-pagination-wrap {
+    margin-top:32px;
+    padding-top:24px;
+    border-top:1px solid var(--border);
+    container-type:inline-size;
+}
+.site-pagination,
+.journal-home #home-pagination.site-pagination {
+    display:grid;
+    grid-template-columns:auto auto auto;
+    justify-content:center;
+    align-items:center;
+    gap:16px;
+    margin:0;
+    padding:0;
+    color:var(--text-main);
+    font-size:14px;
+}
+.site-page-numbers { display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; }
+.site-pagination .site-page-button,
+.journal-home #home-pagination.site-pagination .site-page-button {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    min-width:44px;
+    min-height:44px;
+    padding:8px 12px;
+    box-sizing:border-box;
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:var(--home-panel-bg,var(--bg-card));
+    color:var(--text-main);
+    font-size:14px;
+    font-weight:400;
+    line-height:1.4;
+    text-decoration:none;
+    font-variant-numeric:tabular-nums;
+    transition:background-color .15s ease,border-color .15s ease,color .15s ease;
+}
+.site-pagination :is(.site-page-prev,.site-page-next) { min-width:100px; white-space:nowrap; }
+.site-pagination .site-page-button.is-current,
+.journal-home #home-pagination.site-pagination .site-page-button.is-current {
+    border-color:var(--selection-border);
+    background:var(--selection-bg);
+    color:var(--selection-text);
+    font-weight:600;
+}
+.site-pagination .site-page-button.is-disabled,
+.journal-home #home-pagination.site-pagination .site-page-button.is-disabled {
+    background:transparent;
+    color:var(--text-muted);
+    opacity:.5;
+}
+.site-pagination a.site-page-button:hover,
+.journal-home #home-pagination.site-pagination a.site-page-button:hover {
+    border-color:var(--selection-border);
+    background:var(--selection-hover);
+    color:var(--selection-text);
+}
+.site-pagination a:focus-visible { outline:2px solid var(--selection-focus); outline-offset:3px; }
+.site-page-gap { display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:44px; color:var(--text-muted); }
+.site-page-info { margin:14px 0 0; text-align:center; color:var(--text-muted); font-size:12px; line-height:1.8; font-variant-numeric:tabular-nums; }
+.site-pagination-row { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:16px; }
+.site-pagination-row > .site-page-info { margin:0; text-align:left; font-size:11px; }
+.site-pagination-row > .site-pagination { grid-column:2; gap:8px; }
+.site-pagination-row .site-page-prev,.site-pagination-row .site-page-next { min-width:44px; padding:8px; }
+.site-pagination-row .site-page-prev span,.site-pagination-row .site-page-next span { display:none; }
+.reading-size-options { grid-column:3; justify-self:end; display:flex; align-items:center; gap:10px; color:var(--text-muted); font-size:12px; white-space:nowrap; }
+.reading-size-switch { display:flex; padding:3px; border:1px solid var(--border); border-radius:10px; background:var(--home-panel-bg,var(--bg-card)); }
+.reading-size-options a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:48px; padding:8px; border:1px solid transparent; border-radius:6px; color:var(--text-muted); line-height:1.4; }
+.article-list-page .reading-size-options a[aria-current],.reading-size-options a[aria-current] { background:var(--selection-bg); border-color:var(--selection-border); color:var(--selection-text); font-weight:600; }
+.article-list-page .reading-size-options a:not([aria-current]):hover,.reading-size-options a:not([aria-current]):hover { background:var(--selection-hover); color:var(--selection-text); }
+.reading-size-options a:focus-visible { outline:2px solid var(--selection-focus); outline-offset:2px; }
+@container(max-width:760px) {
+    .site-pagination-row { grid-template-columns:minmax(0,1fr) auto; gap:18px 12px; }
+    .site-pagination-row > .site-page-info { grid-column:1; grid-row:1; }
+    .site-pagination-row > .reading-size-options { grid-column:2; grid-row:1; }
+    .site-pagination-row > .site-pagination { grid-column:1 / -1; grid-row:2; }
+}
+@media(max-width:1100px) {
+    .site-pagination,.journal-home #home-pagination.site-pagination { gap:10px; }
+    .site-page-numbers { gap:4px; }
+}
+@media(max-width:699px) {
+    .site-pagination,.journal-home #home-pagination.site-pagination { grid-template-columns:auto auto; gap:12px; }
+    .site-page-numbers { grid-column:1 / -1; grid-row:1; }
+    .site-pagination .site-page-prev { grid-column:1; grid-row:2; }
+    .site-pagination .site-page-next { grid-column:2; grid-row:2; }
+    .site-pagination-wrap { margin-top:24px; padding-top:20px; }
+}
+@media(max-width:599px) {
+    .site-page-numbers .is-nearby { display:none; }
+    .site-page-numbers { gap:6px; }
+}
+@container(max-width:640px) {
+    .site-pagination,.journal-home #home-pagination.site-pagination { grid-template-columns:auto auto; gap:12px; }
+    .site-page-numbers { grid-column:1 / -1; grid-row:1; }
+    .site-pagination .site-page-prev { grid-column:1; grid-row:2; }
+    .site-pagination .site-page-next { grid-column:2; grid-row:2; }
+}
+@container(max-width:360px) { .site-page-numbers .is-nearby { display:none; } }
+@container(max-width:640px) {
+    .site-pagination-row > .site-pagination { grid-template-columns:auto auto auto; gap:8px; }
+    .site-pagination-row .site-page-numbers { grid-column:2; grid-row:1; }
+    .site-pagination-row .site-page-prev { grid-column:1; grid-row:1; }
+    .site-pagination-row .site-page-next { grid-column:3; grid-row:1; }
+}
+@media(prefers-reduced-motion:reduce) { .site-pagination .site-page-button { transition:none; } }

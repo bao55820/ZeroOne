@@ -1,0 +1,268 @@
+{{define "setting.html"}}
+{{ template "header.html" dict "title" "全局设置" "active" "sys_basic" "setting" .setting "settingsLayout" true }}
+<link rel="stylesheet" href="{{assetPath "/static/css/admin/article-help.css"}}">
+<link rel="stylesheet" href="{{assetPath "/static/css/admin/content-tabs.css"}}?v=20261127-red-blue">
+<link rel="stylesheet" href="{{assetPath "/static/css/admin/settings-tabs.css"}}?v=20261126-unified">
+<link rel="stylesheet" href="{{assetPath "/static/css/admin/home-settings.css"}}?v=20261128">
+<style>
+.settings-page { width: 100%; margin: 8px 0 24px; }
+.settings-header .admin-header-main { margin: 0; }
+.setting-form-layout, #smtpForm { width: 100%; max-width: 680px; margin: 0; }
+.settings-page .setting-card { width: 100%; max-width: 864px; padding: 32px; margin: 0; min-width: 0; border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, .025); }
+.setting-heading { display: flex; align-items: center; gap: 6px; margin-bottom: 20px; }
+.setting-heading h2 { margin: 0; }
+.setting-mail-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 680px; margin-bottom: 20px; }
+.setting-mail-heading .setting-heading { margin: 0; }
+.setting-icon-setting { padding-top: 4px; }
+.setting-code-field { display: flex; flex-direction: column; }
+.settings-page [hidden] { display: none !important; }
+.setting-card h2 { font-size: 15px; font-weight: 600; color: var(--text-main); }
+.setting-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+.setting-field { margin: 0; min-width: 0; }
+.setting-field-wide { grid-column: 1 / -1; }
+.setting-card .form-label { margin-bottom: 6px; }
+.setting-card .form-control { height: 40px; min-height: 40px; padding: 8px 12px; font: inherit; font-size: 14px; line-height: 1.5; }
+.setting-form-layout textarea.form-control { resize: vertical; min-height: 56px; height: 56px; }
+.setting-form-layout #analytics_code { height: 108px; min-height: 72px; font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; line-height: 1.65; }
+.setting-reading-option { display: flex; align-items: center; justify-content: flex-start; gap: 16px; }
+.setting-reading-copy label { margin: 0; font-size: 14px; color: var(--text-secondary); font-weight: 600; cursor: pointer; }
+.setting-smtp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.setting-card .setting-password-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.setting-password-state { font-size: 11px; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
+.setting-action-bar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--admin-edge); }
+.settings-page #mailSettings { scroll-margin-top: 24px; }
+.setting-mail-enabled { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; font-size: 13px; color: var(--text-secondary); }
+.setting-mail-enabled input { accent-color: var(--success); }
+.setting-reading-switch { position: relative; display: block; width: 44px; height: 44px; flex-shrink: 0; }
+.setting-reading-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.setting-switch-track { position: absolute; inset: 10px 0; border-radius: 999px; background: var(--border-input); transition: background-color .18s ease; }
+.setting-switch-track::before { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .16); transition: transform .18s ease; }
+.setting-reading-switch input:checked + .setting-switch-track { background: var(--success); }
+.setting-reading-switch input:checked + .setting-switch-track::before { transform: translateX(20px); }
+.setting-reading-switch input:focus-visible + .setting-switch-track { outline: 2px solid var(--primary); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) {
+    .setting-switch-track, .setting-switch-track::before { transition: none; }
+}
+.favicon-editor { display: flex; align-items: flex-start; gap: 14px; max-width: 560px; }
+.favicon-preview { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 48px; height: 48px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-table-head); }
+.favicon-preview img { width: 32px; height: 32px; object-fit: contain; }
+.favicon-placeholder { color: #94a3b8; font-size: 24px; }
+.favicon-controls { flex: 1; min-width: 0; }
+.favicon-hint { margin: 0 0 10px; color: #64748b; font-size: 12px; line-height: 1.6; }
+.favicon-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.favicon-actions .btn { min-height: 32px; padding: 0 10px; font-size: 12px; }
+.favicon-actions .btn-link { background: transparent; color: var(--text-secondary); }
+.favicon-actions .btn-link:hover { background: var(--bg-table-head); color: var(--primary); }
+.favicon-actions #favicon_clear { color: var(--danger); }
+.favicon-link-panel { margin-top: 12px; }
+.setting-related { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 20px; padding: 0 4px; font-size: 12px; }
+.setting-related span { color: var(--text-muted); }
+.setting-related a { color: var(--text-secondary); padding: 6px 0; text-decoration: none; }
+.setting-related a:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.setting-action-bar > button { flex-shrink: 0; }
+.setting-card #page_size { max-width: 140px; }
+.settings-profile { max-width: 800px; }
+.settings-profile .about-form-body { padding: 0; gap: 24px; }
+.settings-profile .setting-action-bar { margin-top: 24px; }
+.settings-profile #aboutBio { height: 100px; min-height: 100px; resize: vertical; }
+.settings-profile .compact-form-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.settings-security { max-width: 720px; }
+.settings-security .security-intro { padding: 0 0 20px; }
+.settings-security .security-row { padding: 20px 0; }
+.settings-security .security-form-wrap { padding: 0 0 24px; }
+.settings-security .security-actions { padding-top: 16px; border-top: 1px solid #f5f6f8; }
+#setting-panel-backups .page-header { margin-top: 0; }
+.setting-form-layout button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+@media (max-width: 768px) {
+    .settings-page { margin-top: 0; }
+    .settings-page .setting-card { padding: 24px; }
+    .favicon-editor { gap: 12px; }
+}
+@media (max-width: 640px) {
+    .settings-page .setting-card { padding: 20px; }
+    .setting-field-grid { grid-template-columns: minmax(0, 1fr); }
+    .setting-field-wide { grid-column: auto; }
+    .setting-mail-heading { align-items: flex-start; flex-wrap: wrap; }
+    .setting-action-bar { gap: 8px; }
+    .settings-profile .about-form-body { padding: 0; }
+    .settings-profile .compact-form-grid-2 { grid-template-columns: 1fr; }
+    .settings-security .security-row { flex-wrap: wrap; }
+}
+</style>
+<div class="settings-page">
+    <div class="setting-tabs" role="tablist" aria-label="全局设置分类">
+        <button type="button" class="setting-tab" role="tab" id="setting-tab-basic" aria-controls="setting-panel-basic" aria-selected="true" tabindex="0" data-setting-tab="basic">基础展示</button>
+        <button type="button" class="setting-tab" role="tab" id="setting-tab-seo" aria-controls="setting-panel-seo" aria-selected="false" tabindex="-1" data-setting-tab="seo">SEO 与统计</button>
+        <button type="button" class="setting-tab" role="tab" id="setting-tab-home" aria-controls="setting-panel-home" aria-selected="false" tabindex="-1" data-setting-tab="home">首页展示</button>
+        <button type="button" class="setting-tab" role="tab" id="setting-tab-mail" aria-controls="mailSettings" aria-selected="false" tabindex="-1" data-setting-tab="mail">邮件服务</button>
+        <button type="button" class="setting-tab" role="tab" id="setting-tab-profile" aria-controls="setting-panel-profile" aria-selected="false" tabindex="-1" data-setting-tab="profile">博主资料</button>
+        <button type="button" class="setting-tab" role="tab" id="setting-tab-security" aria-controls="setting-panel-security" aria-selected="false" tabindex="-1" data-setting-tab="security">账号安全</button>
+        <button type="button" class="setting-tab" role="tab" id="setting-tab-backups" aria-controls="setting-panel-backups" aria-selected="false" tabindex="-1" data-setting-tab="backups">数据备份</button>
+    </div>
+    <div class="card setting-card">
+    <section id="setting-panel-basic" class="setting-panel" role="tabpanel" aria-labelledby="setting-tab-basic" tabindex="0">
+    <form id="settingForm" class="setting-form-layout" aria-label="基础展示设置">
+        <input type="hidden" name="id" value="{{.setting.ID}}">
+        <textarea id="aboutContentRaw" hidden>{{.setting.AboutContent}}</textarea>
+
+                <div class="setting-heading">
+                    <h2 id="setting-site-title">基础展示</h2>
+                    {{template "field_help.html" dict "label" "站点与展示" "text" "公告显示在首页底部，留空隐藏；页脚支持 HTML。阅读量开关对所有前台页面生效。图标建议用正方形 PNG，最大 5 MB。"}}
+                </div>
+                <div class="setting-field-grid">
+                    <div class="form-group setting-field">
+                        <label for="site_title" class="form-label">网站标题</label>
+                        <input type="text" id="site_title" name="site_title" class="form-control" value="{{.setting.SiteTitle}}">
+                    </div>
+                    <div class="form-group setting-field">
+                        <label for="page_size" class="form-label">搜索与专栏每页文章数</label>
+                        <input type="number" id="page_size" class="form-control" min="1" step="1" value="10" required>
+                    </div>
+                    <div class="form-group setting-field setting-field-wide">
+                        <label for="announcementContent" class="form-label">站点公告</label>
+                        <textarea id="announcementContent" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="form-group setting-field setting-field-wide">
+                        <label for="footer_info" class="form-label">页脚内容 (HTML)</label>
+                        <input type="text" id="footer_info" name="footer_info" class="form-control" value="{{.setting.FooterInfo}}">
+                    </div>
+                    <div class="setting-field setting-field-wide setting-reading-option">
+                        <div class="setting-reading-copy">
+                            <label for="show_read_count">显示文章阅读量</label>
+                        </div>
+                        <span class="setting-reading-switch">
+                            <input type="checkbox" role="switch" id="show_read_count">
+                            <span class="setting-switch-track" aria-hidden="true"></span>
+                        </span>
+                    </div>
+                    <div class="setting-field setting-field-wide setting-icon-setting">
+                        <div class="favicon-editor">
+                            <div class="favicon-preview">
+                                <img id="favicon_preview" alt="Favicon 预览" hidden>
+                                <span id="favicon_placeholder" class="favicon-placeholder" aria-hidden="true">◇</span>
+                            </div>
+                            <div class="favicon-controls">
+                                <label for="favicon_file" class="form-label">网站图标</label>
+                                <p id="favicon_status" class="favicon-hint" role="status" hidden></p>
+                                <input type="hidden" id="favicon_url">
+                                <input type="file" id="favicon_file" hidden accept="image/png,image/jpeg,image/gif,image/webp">
+                                <div class="favicon-actions">
+                                    <button type="button" id="favicon_upload" class="btn btn-outline btn-sm">上传图标</button>
+                                    <button type="button" id="favicon_link_toggle" class="btn btn-link btn-sm" aria-expanded="false" aria-controls="favicon_link_panel">粘贴链接</button>
+                                    <button type="button" id="favicon_clear" class="btn btn-link btn-sm text-danger">清除</button>
+                                </div>
+                                <div id="favicon_link_panel" class="favicon-link-panel" hidden>
+                                    <label for="favicon_link_input" class="form-label">图标链接</label>
+                                    <input type="text" id="favicon_link_input" class="form-control">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+        <div class="setting-action-bar">
+            <button type="submit" id="setting_save" class="btn btn-primary">保存</button>
+        </div>
+    </form>
+    </section>
+    <section id="setting-panel-seo" class="setting-panel" role="tabpanel" aria-labelledby="setting-tab-seo" tabindex="0" hidden>
+    <form id="seoForm" class="setting-form-layout" aria-label="SEO 与统计设置">
+        <input type="hidden" name="id" value="{{.setting.ID}}">
+                <div class="setting-heading">
+                    <h2 id="setting-seo-title">SEO 与统计</h2>
+                    {{template "field_help.html" dict "label" "SEO 与统计" "text" "关键词用逗号分隔；站点描述用于搜索摘要，建议 70～150 字。统计代码支持 HTML/JS，保存后插入前台页面 head 末尾。"}}
+                </div>
+                <div class="setting-field-grid">
+                    <div class="form-group setting-field setting-field-wide">
+                        <label for="meta_keywords" class="form-label">站点关键词</label>
+                        <input type="text" id="meta_keywords" class="form-control">
+                    </div>
+                    <div class="form-group setting-field setting-field-wide">
+                        <label for="meta_description" class="form-label">站点描述</label>
+                        <textarea id="meta_description" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="form-group setting-field setting-field-wide setting-code-field">
+                        <label for="analytics_code" class="form-label">第三方统计代码 (HTML/JS)</label>
+                        <textarea id="analytics_code" class="form-control" rows="4" spellcheck="false"></textarea>
+                    </div>
+                </div>
+        <div class="setting-action-bar">
+            <button type="submit" id="seo_save" class="btn btn-primary">保存</button>
+        </div>
+    </form>
+    </section>
+    <section id="mailSettings" class="setting-panel" role="tabpanel" aria-labelledby="setting-tab-mail" tabindex="0" hidden>
+        <div class="setting-mail-heading">
+            <div class="setting-heading">
+                <h2 id="mailSettingsTitle">邮件发件服务</h2>
+                {{template "field_help.html" dict "label" "邮件发件服务" "text" "用于邮箱验证和密码找回，保存后立即生效。发件邮箱留空使用发件账号，授权码留空保留已保存值。保存和测试需当前登录密码；测试使用表单配置，无需先保存，也不会验证登录邮箱。"}}
+            </div>
+            <span id="smtpState" style="font-size:12px;color:var(--text-muted);" role="status">读取中…</span>
+        </div>
+        <form id="smtpForm">
+            <fieldset id="smtpFields" disabled style="border:0;padding:0;margin:0;min-width:0;">
+                <label class="setting-mail-enabled"><input type="checkbox" id="smtpEnabled">启用邮件发送</label>
+                <div class="setting-field-grid setting-smtp-grid">
+                    <div class="form-group setting-field"><label for="smtpHost" class="form-label">SMTP 主机</label><input id="smtpHost" class="form-control" maxlength="254"></div>
+                    <div class="form-group setting-field"><label for="smtpPort" class="form-label">端口</label><input id="smtpPort" class="form-control" type="number" min="1" max="65535" value="465"></div>
+                    <div class="form-group setting-field"><label for="smtpMode" class="form-label">连接加密</label><select id="smtpMode" class="form-control"><option value="tls">TLS（通常为 465）</option><option value="starttls">STARTTLS（通常为 587）</option><option value="none">本机测试，无加密</option></select></div>
+                    <div class="form-group setting-field"><label for="smtpUsername" class="form-label">发件账号</label><input id="smtpUsername" class="form-control" maxlength="254" autocomplete="off"></div>
+                    <div class="form-group setting-field"><label for="smtpFrom" class="form-label">发件邮箱</label><input id="smtpFrom" class="form-control" type="email" maxlength="254"></div>
+                    <div class="form-group setting-field"><label for="smtpPassword" class="form-label setting-password-label">SMTP 授权码<span id="smtpPasswordHint" class="setting-password-state"></span></label><input id="smtpPassword" class="form-control" type="password" autocomplete="new-password"></div>
+                    <div class="form-group setting-field"><label for="smtpCurrentPassword" class="form-label">当前登录密码</label><input id="smtpCurrentPassword" class="form-control" type="password" required autocomplete="current-password"></div>
+                    <div class="form-group setting-field"><label for="smtpTestEmail" class="form-label">测试收件邮箱</label><input id="smtpTestEmail" class="form-control" type="email" autocomplete="email"></div>
+                </div>
+                <p id="smtpMessage" hidden role="status" aria-live="polite" style="font-size:13px;line-height:1.7;margin-top:16px;"></p>
+                <div class="setting-action-bar"><button id="smtpTest" type="button" class="btn btn-secondary">发送测试邮件</button><button id="smtpSave" type="submit" class="btn btn-primary">保存邮件配置</button></div>
+            </fieldset>
+        </form>
+    </section>
+    <section id="setting-panel-profile" class="setting-panel" role="tabpanel" aria-labelledby="setting-tab-profile" tabindex="0" hidden>
+        <div class="setting-heading"><h2>博主资料</h2></div>
+        {{template "setting_about.html" .}}
+    </section>
+    <section id="setting-panel-home" class="setting-panel" role="tabpanel" aria-labelledby="setting-tab-home" tabindex="0" hidden>
+        <form id="homeSettingForm" class="setting-form-layout">
+            <input type="hidden" name="id" value="{{.setting.ID}}">
+            <div class="setting-heading"><h2>欢迎首屏</h2>{{template "field_help.html" dict "label" "首页展示" "text" "标题留空沿用网站标题，副标题留空不展示。首屏按分类展示已发布文章。自定义背景静态展示；默认背景可开启标题、背景和箭头动态效果。首页文章每页 10 篇。"}}</div>
+            <div class="setting-field-grid">
+                <div class="form-group setting-field setting-field-wide"><label for="heroTitle" class="form-label">欢迎标题</label><input id="heroTitle" name="hero_title" class="form-control" value="{{.setting.HeroTitle}}" maxlength="150" placeholder="留空沿用网站标题"></div>
+                <div class="form-group setting-field setting-field-wide"><label for="heroSubtitle" class="form-label">欢迎副标题</label><textarea id="heroSubtitle" name="hero_subtitle" class="form-control" rows="2" maxlength="500" placeholder="留空不展示">{{.setting.HeroSubtitle}}</textarea></div>
+                <div class="form-group setting-field setting-field-wide">
+                    <span class="form-label">背景图片</span>
+                    <div class="home-background-editor">
+                        <div class="home-background-thumb"><img id="heroBackgroundPreview" {{if .setting.HasCustomHomeBackground}}src="{{.setting.HomeBackgroundImage}}"{{else}}hidden{{end}} alt="欢迎区背景预览"><span id="heroBackgroundKind">{{if .setting.HasCustomHomeBackground}}自定义 · 静态{{else}}默认背景{{end}}</span></div>
+                        <div class="home-background-controls">
+                            <div class="home-background-actions"><button type="button" id="heroBackgroundUpload" class="btn btn-secondary">上传图片</button><button type="button" id="heroGalleryOpen" class="btn btn-secondary">从图库选择</button><button type="button" id="heroBackgroundReset" class="btn btn-link">恢复默认</button></div>
+                            <p class="home-background-hint">建议横向 16:9，JPG / PNG / WebP，最大 5 MB。<br>选择后点击保存，自定义图片静态展示。</p>
+                            <details id="heroBackgroundAddress"><summary>使用图片地址</summary><label for="heroBackground" class="sr-only">背景图片地址</label><input id="heroBackground" name="hero_background" class="form-control" value="{{.setting.HeroBackground}}" maxlength="2048" placeholder="https://… 或留空恢复默认"></details>
+                            <input id="heroBackgroundFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                        </div>
+                    </div>
+                    <p id="heroBackgroundStatus" class="home-background-status" role="status" aria-live="polite" hidden></p>
+                </div>
+                <div class="setting-field setting-field-wide setting-reading-option"><label for="heroMotion" style="margin:0">欢迎区动态效果</label><input type="hidden" name="hero_motion_present" value="1"><span class="setting-reading-switch"><input type="checkbox" role="switch" id="heroMotion" name="hero_motion" value="1" {{if .setting.HomeMotionEnabled}}checked{{end}} {{if .setting.HasCustomHomeBackground}}disabled{{end}} aria-describedby="heroMotionHint"><span class="setting-switch-track" aria-hidden="true"></span></span><small id="heroMotionHint" class="home-background-hint">{{if .setting.HasCustomHomeBackground}}自定义背景静态展示{{else}}仅用于默认背景{{end}}</small></div>
+            </div>
+            <div class="setting-action-bar"><button id="homeSettingSave" type="submit" class="btn btn-primary">保存</button></div>
+        </form>
+    </section>
+    <section id="setting-panel-security" class="setting-panel" role="tabpanel" aria-labelledby="setting-tab-security" tabindex="0" hidden>
+        {{template "password.html" .}}
+    </section>
+    <section id="setting-panel-backups" class="setting-panel" role="tabpanel" aria-labelledby="setting-tab-backups" tabindex="0" hidden>
+        {{template "backup_list.html" .}}
+    </section>
+    </div>
+</div>
+<dialog id="heroGallery" class="home-gallery" aria-labelledby="heroGalleryTitle">
+    <div class="home-gallery-heading"><div><h2 id="heroGalleryTitle">选择背景图片</h2><p>从已上传的图库中选择，保存设置后生效。</p></div><button type="button" id="heroGalleryClose" class="btn btn-secondary" aria-label="关闭图库">×</button></div>
+    <p id="heroGalleryStatus" role="status" aria-live="polite"></p><button id="heroGalleryRetry" type="button" class="btn btn-secondary" hidden>重新加载</button>
+    <div id="heroGalleryGrid" class="home-gallery-grid" role="group" aria-label="图库图片"></div>
+    <div class="home-gallery-footer"><div class="home-gallery-pages"><button type="button" id="heroGalleryPrev" class="btn btn-secondary" aria-label="上一页">上一页</button><span id="heroGalleryPage"></span><button type="button" id="heroGalleryNext" class="btn btn-secondary" aria-label="下一页">下一页</button></div><div><button type="button" id="heroGalleryCancel" class="btn btn-secondary">取消</button><button type="button" id="heroGalleryApply" class="btn btn-primary" disabled>选择此图</button></div></div>
+</dialog>
+{{ template "footer.html" . }}
+<script src="{{assetPath "/static/js/admin/article-help.js"}}" defer></script>
+<script src="{{assetPath "/static/js/admin/settings-tabs.js"}}?v=20261125-runtime-page" defer></script>
+<script src="{{assetPath "/static/js/admin/settings.js"}}?v=5" defer></script>
+<script src="{{assetPath "/static/js/admin/home-settings.js"}}?v=20261128" defer></script>
+<script src="{{assetPath "/static/js/admin/mail-settings.js"}}?v=20261101-tabs" defer></script>
+{{end}}

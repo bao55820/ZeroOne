@@ -1,0 +1,50 @@
+{{define "default/about.html"}}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{.setting.AboutHeading}} · {{.SiteName}}</title>
+    {{template "default/head_meta.html" .}}
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/style.css"}}">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/home.css"}}">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/home-motion.css"}}?v=20261127-clean-covers">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/taxonomy-directory.css"}}?v=20261126-pastels">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/reading-sidebar.css"}}?v=20261127-optional-contact">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/about-body.css"}}?v=20261126-theme-hero">
+</head>
+<body class="journal-cards taxonomy-page about-page">
+{{template "default/nav.html" dict "setting" .setting "active" "about" "navMenu" .navMenu "SiteName" .SiteName}}
+<header class="about-hero" data-background="{{.setting.AboutHeroPreset}}" aria-labelledby="about-page-title">
+    <span class="about-hero-background" aria-hidden="true">ABOUT</span>
+    <div class="about-hero-copy">
+        <p class="about-hero-eyebrow">学习 · 生活 · 记录</p>
+        <h1 id="about-page-title">{{.setting.AboutHeading}}</h1>
+        <p class="about-hero-motto">{{.displayMotto}}</p>
+    </div>
+    {{template "default/profile_top.html" .}}
+</header>
+<div class="taxonomy-layout">
+    <main class="taxonomy-main about-paper">
+        {{if .hasAboutBody}}
+        <article class="about-body" aria-label="{{.setting.AboutHeading}}正文">{{.aboutBody}}</article>
+        {{else}}
+        <section class="about-intro" aria-labelledby="about-intro-title">
+            <h2 id="about-intro-title">你好，我是 {{.profileName}}</h2>
+            {{if .setting.ProfileIntro}}
+            <p class="about-intro-content">{{.setting.ProfileIntro}}</p>
+            {{else}}
+            <p class="about-intro-content">这是一个分享文章与笔记的个人博客。
+内容按专栏整理，也可以通过归档按时间浏览。</p>
+            {{end}}
+        </section>
+        {{end}}
+        {{template "default/profile_bookmarks.html" .}}
+    </main>
+    {{template "default/home_sidebar.html" .}}
+</div>
+{{template "default/footer.html" dict "setting" .setting "quietBackground" true}}
+<script src="{{assetPath "/static/js/default/about-reading.js"}}?v=20261126" defer></script>
+</body>
+</html>
+{{end}}

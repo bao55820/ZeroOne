@@ -1,0 +1,142 @@
+{{define "backup_list.html"}}
+{{if not .embedded}}
+{{ template "header.html" dict "title" "数据备份" "active" "sys_basic" }}
+{{end}}
+<style>
+.backup-breadcrumb { display:flex; align-items:center; gap:8px; min-height:38px; color:var(--text-secondary); font-size:13px; }
+.backup-breadcrumb a { color:var(--text-secondary); }
+.backup-breadcrumb a:hover { color:var(--primary); text-decoration:underline; }
+.backup-breadcrumb a:focus-visible, .backup-help summary:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+.backup-help { position:relative; }
+.backup-help summary { display:flex; align-items:center; gap:6px; min-height:38px; padding:0 10px; border-radius:8px; color:var(--text-secondary); font-size:13px; list-style:none; cursor:pointer; }
+.backup-help summary::-webkit-details-marker { display:none; }
+.backup-help summary span { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border:1px solid var(--border-input); border-radius:50%; font-size:12px; }
+.backup-help summary:hover, .backup-help[open] summary { background:var(--bg-table-head); color:var(--text-main); }
+.backup-help-content { position:absolute; right:0; top:calc(100% + 8px); z-index:40; width:min(480px,calc(100vw - 64px)); padding:16px; border:1px solid var(--border); border-radius:10px; background:var(--bg-card); box-shadow:var(--shadow-dropdown); color:var(--text-secondary); font-size:13px; line-height:1.8; }
+.backup-help-content p { margin:0 0 8px; }
+.backup-help-content p:last-child { margin:8px 0 0; }
+.backup-filename, .backup-command { font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace; color:var(--text-secondary); background:transparent; }
+.backup-filename { font-size:13px; overflow-wrap:anywhere; }
+.backup-command { display:block; padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--bg-table-head); font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.backup-delete-warning { color:#dc2626!important; }
+@media(max-width:640px) { .backup-page-header { flex-direction:column; } .backup-page-header .page-header-actions { width:100%; justify-content:flex-end; } .backup-help-content { position:static; width:100%; margin-top:8px; box-shadow:none; } .backup-help[open] { width:100%; } }
+</style>
+<div class="page-header backup-page-header">
+    {{if .embedded}}<h2>数据备份</h2>{{else}}<nav class="backup-breadcrumb" aria-label="当前位置">
+        <a href="/admin/system/basic">全局设置</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">数据备份</span>
+    </nav>
+    {{end}}
+    <div class="page-header-actions">
+        <details class="backup-help" id="backupHelp">
+            <summary><span aria-hidden="true">?</span>恢复指南</summary>
+            <div class="backup-help-content">
+                <p>备份使用 MySQL 原生导出，文件保存在服务器私有目录，可通过“下载”保存到本地。</p>
+                <p>恢复时，在备份文件所在目录执行：</p>
+                <code class="backup-command">mysql -u root -p 数据库名 &lt; backup_xxx.sql</code>
+                <p>将“数据库名”和 SQL 文件名替换为实际值，按提示输入密码。恢复前请确认目标数据库。</p>
+            </div>
+        </details>
+        <button type="button" onclick="createBackup()" id="backupBtn" class="btn btn-primary">
+            <i class="fas fa-plus" aria-hidden="true"></i> 新建数据库备份
+        </button>
+    </div>
+</div>
+<div class="{{if not .embedded}}card{{end}}">
+    <div class="table-responsive">
+        <table class="table admin-table">
+            <thead><tr><th>文件名</th><th>文件大小</th><th>备份时间</th><th class="text-right">操作</th></tr></thead>
+            <tbody>
+                {{range .backups}}
+                <tr>
+                    <td><code class="backup-filename">{{.name}}</code></td>
+                    <td>{{.size}}</td>
+                    <td>{{.time}}</td>
+                    <td>
+                        <div class="action-group">
+                            <button type="button" onclick="downloadBackup('{{.name}}')" class="btn btn-success btn-sm">下载</button>
+                            <button type="button" onclick="deleteBackup('{{.name}}')" class="btn btn-danger btn-sm">删除</button>
+                        </div>
+                    </td>
+                </tr>
+                {{else}}
+                <tr><td colspan="4"><div class="empty-state"><i class="fas fa-database"></i><div>暂无备份记录</div></div></td></tr>
+                {{end}}
+            </tbody>
+        </table>
+    </div>
+</div>
+{{if not .embedded}}{{ template "footer.html" . }}{{end}}
+<script>
+const backupHelp = document.getElementById('backupHelp');
+document.addEventListener('click', event => {
+    if (!backupHelp.contains(event.target)) backupHelp.open = false;
+});
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && backupHelp.open) {
+        backupHelp.open = false;
+        backupHelp.querySelector('summary').focus();
+    }
+});
+
+function createBackup() {
+    const btn = document.getElementById('backupBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 正在备份中...';
+    fetch('/admin/api/backup/create', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('admin_token') }
+    }).then(res => res.json()).then(res => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-plus"></i> 新建数据库备份';
+        if (res.code === 200) Swal.fire('备份成功', '', 'success').then(() => location.reload());
+        else Swal.fire('备份失败', res.msg, 'error');
+    }).catch(() => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-plus"></i> 新建数据库备份';
+        Swal.fire('错误', '网络请求失败', 'error');
+    });
+}
+
+function downloadBackup(name) {
+    const token = localStorage.getItem('admin_token');
+    fetch('/admin/api/backup/download/' + name, {
+        method: 'GET',
+        headers: { 'Authorization': 'Bearer ' + token }
+    }).then(res => {
+        if (!res.ok) { Swal.fire('下载失败', '请确认登录状态', 'error'); return null; }
+        return res.blob();
+    }).then(blob => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+    }).catch(() => Swal.fire('错误', '下载请求失败', 'error'));
+}
+
+function deleteBackup(name) {
+    Swal.fire({
+        title: '删除备份文件？',
+        text: '将永久删除备份文件“' + name + '”，删除后无法恢复。',
+        icon: 'warning', iconColor: '#ef4444',
+        customClass: { htmlContainer: 'backup-delete-warning' },
+        showCancelButton: true, focusCancel: true,
+        confirmButtonColor: '#ef4444', confirmButtonText: '确认删除',
+        cancelButtonText: '取消'
+    }).then(result => {
+        if (result.isConfirmed) {
+            AdminCommon.request('/admin/api/backup/' + encodeURIComponent(name), 'DELETE').then(res => {
+                if (res.code === 200) location.reload();
+                else Swal.fire('删除失败', res.msg || '请稍后重试', 'error');
+            }).catch(() => Swal.fire('删除失败', '网络请求失败，请稍后重试。', 'error'));
+        }
+    });
+}
+</script>
+{{end}}

@@ -1,0 +1,245 @@
+{{define "recycle_bin.html"}}
+{{ template "header.html" dict "title" "回收站" "active" "recycle_bin" "titleHelp" "查看已删除文章，支持批量还原、批量彻底删除与一键清空。" }}
+<style>
+.recycle-card { width:fit-content; max-width:100%; padding:16px 16px 0; }
+.recycle-tab-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:14px 0 12px; }
+.recycle-toolbar-left, .recycle-batch-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.recycle-tab-toolbar [hidden], .recycle-table .col-checkbox[hidden] { display:none !important; }
+.recycle-selection-count { color:var(--text-secondary); font-size:13px; white-space:nowrap; }
+.recycle-selection-count strong { color:var(--primary); font-variant-numeric:tabular-nums; }
+.recycle-table { width:max-content; min-width:0; table-layout:auto; }
+.recycle-table thead th,.recycle-table tbody td { padding:10px 12px; white-space:nowrap; }
+.recycle-table .post-taxonomy { display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:middle; padding:0; margin:0; border:0; border-radius:0; background:none; font-size:12px; font-weight:400; line-height:1.6; }
+.recycle-table .col-checkbox { text-align:center; }
+.recycle-table .col-cover { text-align:center; }
+.recycle-cover-thumb { display:block; width:60px; height:40px; object-fit:contain; background:var(--bg-page); border:1px solid var(--border); border-radius:5px; }
+.recycle-cover-thumb[hidden], .recycle-cover-empty[hidden] { display:none; }
+.recycle-cover-empty { display:inline-block; min-width:60px; font-size:12px; color:var(--text-muted); }
+.recycle-table .col-actions { text-align:left; }
+.recycle-title-cell { display:flex; align-items:center; gap:6px; min-width:0; max-width:180px; }
+.recycle-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.recycle-title-cell .status-draft,.recycle-title-cell .status-pub { flex-shrink:0; }
+.recycle-table .action-group { justify-content:flex-start; gap:4px; flex-wrap:nowrap; }
+.recycle-table .recycle-icon-button { width:32px; min-height:32px; padding:0; font-size:13px; border:0; background:transparent; border-radius:6px; }
+.recycle-table .recycle-icon-button:hover { background:var(--bg-page); }
+.recycle-action-restore { color:var(--success, #10b981); }
+.recycle-action-delete { color:var(--danger, #ef4444); }
+.recycle-table input[type="checkbox"] { width:16px; height:16px; cursor:pointer; accent-color:var(--primary); vertical-align:middle; }
+.recycle-table input[type="checkbox"]:focus-visible, .recycle-tab-toolbar .btn:focus-visible, .recycle-icon-button:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+.recycle-metadata { display:flex; flex-direction:column; gap:3px; max-width:220px; }
+.recycle-ownership-content { display:flex; align-items:center; gap:6px; max-width:220px; }
+.recycle-ownership-content .post-taxonomy { min-width:0; }
+.recycle-ownership-separator { flex-shrink:0; color:var(--text-muted); }
+.recycle-tags-content { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; max-width:220px; }
+.recycle-tags-content .post-taxonomy, .recycle-tags-content .badge-none { font-family:"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif; font-size:11px; letter-spacing:.02em; color:var(--text-secondary); }
+.recycle-tags-content .badge-none { color:var(--text-muted); }
+.recycle-deleted-time { color:var(--text-secondary); font-size:13px; white-space:nowrap; }
+@media(max-width:640px) { .recycle-toolbar-left { width:100%; } }
+@media(max-width:768px) { .recycle-table .recycle-icon-button { width:40px; min-height:40px; } }
+</style>
+
+<div class="card recycle-card">
+    <!-- ========== 文章回收站 ========== -->
+    <div id="article-recycle">
+        <div class="recycle-tab-toolbar">
+            <div class="recycle-toolbar-left">
+                <button type="button" class="btn btn-secondary btn-sm" id="recycleBatchToggle" aria-expanded="false" aria-controls="articleBatchBar" onclick="toggleRecycleBatchManagement()" {{if not .articles}}disabled{{end}}>批量管理</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" id="recycleClearAll" onclick="clearAll()">清空回收站</button>
+                <div class="recycle-batch-actions" id="articleBatchBar" role="group" aria-label="回收站批量操作" hidden>
+                    <span class="recycle-selection-count" role="status">当前页已选 <strong id="selectedCount">0</strong> 篇</span>
+                    <button type="button" class="btn btn-success btn-sm" id="batchRestore" onclick="batchAction('restore')" disabled>批量还原</button>
+                    <button type="button" class="btn btn-danger btn-sm" id="batchDelete" onclick="batchAction('delete')" disabled>批量彻底删除</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table admin-table recycle-table">
+                <thead>
+                    <tr>
+                        <th scope="col" class="col-checkbox" hidden><input type="checkbox" id="selectAllArticle" onchange="toggleSelectAll()" aria-label="全选当前页文章" disabled></th>
+                        <th class="col-id">ID</th>
+                        <th scope="col" class="col-cover">封面</th>
+                        <th>标题（状态）</th>
+                        <th class="col-ownership">原所属与标签</th>
+                        <th class="col-time">删除时间</th>
+                        <th class="col-actions">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range .articles}}
+                    <tr>
+                        <td class="col-checkbox" hidden>
+                            <input type="checkbox" class="article-check" id="achk_{{.ID}}" value="{{.ID}}" onchange="updateSelection()" aria-label="选择文章：{{.Title}}" disabled>
+                        </td>
+                        <td>{{.ID}}</td>
+                        <td class="col-cover">
+                            {{if .Img}}<img class="recycle-cover-thumb" src="{{.Img}}" alt="文章封面" width="60" height="40" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="recycle-cover-empty" hidden>加载失败</span>{{else}}<span class="recycle-cover-empty">无封面</span>{{end}}
+                        </td>
+                        <td><div class="recycle-title-cell"><span class="text-dark font-weight-bold recycle-title" title="{{.Title}}">{{.Title}}</span>{{if eq .Status 0}}<span class="status-draft">草稿</span>{{else}}<span class="status-pub">已发布</span>{{end}}</div></td>
+                        <td class="recycle-ownership">
+                            <div class="recycle-metadata">
+                            <div class="recycle-ownership-content">
+                            {{ $column := index $.CategoryMap .Cid }}
+                            {{if $column.ID}}
+                                {{ $navName := index $.navMap $column.NavID }}
+                                {{if $navName}}<span class="post-taxonomy" title="{{$navName}}">{{$navName}}</span>{{else}}<span class="badge-none">{{if $column.NavID}}分类缺失{{else}}未分类{{end}}</span>{{end}}
+                                <span class="recycle-ownership-separator" aria-hidden="true">/</span><span class="post-taxonomy" title="{{$column.Name}}">{{$column.Name}}</span>
+                            {{else}}<span class="badge-none">专栏缺失</span>{{end}}
+                            </div>
+                            <div class="recycle-tags-content" aria-label="原文章标签">{{ $tags := index $.ArticleTagsMap .ID }}{{if $tags}}{{range $tags}}<span class="post-taxonomy" title="{{.Name}}">#{{.Name}}</span>{{end}}{{else}}<span class="badge-none">无标签</span>{{end}}</div>
+                            </div>
+                        </td>
+                        <td><time class="recycle-deleted-time" datetime="{{.DeletedAt.Time.Format "2006-01-02T15:04:05Z07:00"}}">{{.DeletedAt.Time.Format "2006-01-02 15:04"}}</time></td>
+                        <td>
+                            <div class="action-group">
+                                <button type="button" onclick="restoreArticle({{.ID}})" class="btn recycle-icon-button recycle-action-restore" title="还原文章" aria-label="还原文章"><i class="fas fa-trash-restore" aria-hidden="true"></i></button>
+                                <button type="button" onclick="hardDeleteArticle({{.ID}})" class="btn recycle-icon-button recycle-action-delete" title="彻底删除文章" aria-label="彻底删除文章"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="6"><div class="empty-state"><i class="fas fa-trash-alt"></i><div>回收站是空的</div></div></td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+
+        {{if gt .totalPages 1}}
+        <div class="admin-pagination">
+            <ul class="pagination" style="margin:0;">
+                {{if gt .page 1}}<li class="page-item"><a class="page-link" href="/admin/recycle/list?page={{sub .page 1}}&q={{$.q}}">上一页</a></li>{{else}}<li class="page-item disabled"><span class="page-link">上一页</span></li>{{end}}
+                {{range .pageNums}}{{if eq . 0}}<li class="page-item disabled"><span class="page-link">…</span></li>{{else if eq . $.page}}<li class="page-item active"><span class="page-link">{{.}}</span></li>{{else}}<li class="page-item"><a class="page-link" href="/admin/recycle/list?page={{.}}&q={{$.q}}">{{.}}</a></li>{{end}}{{end}}
+                {{if lt .page .totalPages}}<li class="page-item"><a class="page-link" href="/admin/recycle/list?page={{add .page 1}}&q={{$.q}}">下一页</a></li>{{else}}<li class="page-item disabled"><span class="page-link">下一页</span></li>{{end}}
+            </ul>
+            <div class="pagination-jump" style="display:flex;align-items:center;gap:6px;">
+                <span class="text-muted">跳转到</span>
+                <input type="number" min="1" max="{{.totalPages}}" id="jumpPage" class="form-control" style="width:72px;" placeholder="{{.page}}">
+                <span class="text-muted">页（共 {{.totalPages}} 页）</span>
+                <button type="button" class="btn btn-outline btn-sm" onclick="jumpToPage()">GO</button>
+            </div>
+        </div>
+        {{end}}
+    </div>
+</div>
+
+{{ template "footer.html" . }}
+<script>
+// ─── 批量管理与当前页选择 ─────────────────────────────────
+let recycleBatchActive = false;
+
+function toggleRecycleBatchManagement() {
+    const toggle = document.getElementById('recycleBatchToggle');
+    if (toggle.disabled) return;
+    recycleBatchActive = !recycleBatchActive;
+    toggle.textContent = recycleBatchActive ? '退出批量' : '批量管理';
+    toggle.setAttribute('aria-expanded', String(recycleBatchActive));
+    document.getElementById('recycleClearAll').hidden = recycleBatchActive;
+    document.getElementById('articleBatchBar').hidden = !recycleBatchActive;
+    document.querySelectorAll('.recycle-table .col-checkbox').forEach(cell => {
+        cell.hidden = !recycleBatchActive;
+    });
+    document.querySelectorAll('.article-check').forEach(checkbox => {
+        checkbox.disabled = !recycleBatchActive;
+        checkbox.checked = false;
+    });
+    updateSelection();
+}
+
+function updateSelection() {
+    var rows = Array.from(document.querySelectorAll('.article-check'));
+    var count = rows.filter(el => el.checked).length;
+    document.getElementById('selectedCount').textContent = String(count);
+    document.getElementById('batchRestore').disabled = count === 0;
+    document.getElementById('batchDelete').disabled = count === 0;
+    var master = document.getElementById('selectAllArticle');
+    master.checked = rows.length > 0 && count === rows.length;
+    master.indeterminate = count > 0 && count < rows.length;
+    master.disabled = !recycleBatchActive || rows.length === 0;
+}
+function toggleSelectAll() {
+    var allChk = document.getElementById('selectAllArticle');
+    document.querySelectorAll('.article-check').forEach(el => el.checked = allChk.checked);
+    updateSelection();
+}
+function getSelectedIds() {
+    var ids = [];
+    document.querySelectorAll('.article-check:checked').forEach(el => ids.push(parseInt(el.value)));
+    return ids;
+}
+
+// ─── 统一 fetch 工具 ────────────────────────────────────
+function apiRequest(url, method, body) {
+    return AdminCommon.request(url, method, body);
+}
+
+function confirmPermanentDelete(title, description, confirmText) {
+    return Swal.fire({
+        title: title,
+        html: description + '<br><span style="color:#ef4444;font-weight:600;">此操作无法恢复，请谨慎确认。</span>',
+        icon: 'warning', iconColor: '#ef4444', showCancelButton: true,
+        confirmButtonColor: '#ef4444', confirmButtonText: confirmText,
+        cancelButtonText: '取消', focusCancel: true
+    });
+}
+
+// ─── 批量操作 ───────────────────────────────────────────
+function batchAction(action) {
+    if (!recycleBatchActive || (action !== 'restore' && action !== 'delete')) return;
+    var ids = getSelectedIds();
+    if (ids.length === 0) { Swal.fire('提示', '请先选择要操作的条目', 'info'); return; }
+    var isRestore = action === 'restore';
+    var url = isRestore ? '/admin/api/article/restore' : '/admin/api/article/hard-delete';
+    var confirmation = isRestore ? Swal.fire({
+        title: '还原选中的 ' + ids.length + ' 篇文章？',
+        text: '文章将恢复到文章列表。',
+        icon: 'question', showCancelButton: true,
+        confirmButtonColor: '#10b981', confirmButtonText: '批量还原', cancelButtonText: '取消'
+    }) : confirmPermanentDelete('彻底删除选中的 ' + ids.length + ' 篇文章？', '将永久删除选中的文章及其标签关联。', '批量彻底删除');
+    confirmation.then(r => {
+        if (!r.isConfirmed) return;
+        apiRequest(url, 'POST', { ids: ids }).then(res => {
+            if (res.code === 200) location.reload();
+            else Swal.fire('失败', res.msg || '操作失败', 'error');
+        }).catch(() => Swal.fire('错误', '请求失败', 'error'));
+    });
+}
+
+// ─── 一键清空 ───────────────────────────────────────────
+function clearAll() {
+    confirmPermanentDelete('清空回收站？', '将永久删除回收站中的全部文章，包括未在当前搜索结果或当前页显示的文章。', '确认清空').then(r => {
+        if (!r.isConfirmed) return;
+        apiRequest('/admin/api/article/clear-all', 'POST').then(res => {
+            if (res.code === 200) {
+                Swal.fire({ icon: 'success', title: '已清空', timer: 1200, showConfirmButton: false })
+                    .then(() => location.reload());
+            } else {
+                Swal.fire('失败', res.msg || '清空失败', 'error');
+            }
+        }).catch(() => Swal.fire('错误', '请求失败', 'error'));
+    });
+}
+
+// ─── 文章单条操作 ────────────────────────────────────────
+function restoreArticle(id) {
+    Swal.fire({ title: '确定还原？', icon: 'question', showCancelButton: true, confirmButtonColor: '#10b981', confirmButtonText: '还原', cancelButtonText: '取消' })
+        .then(r => { if (r.isConfirmed) apiRequest('/admin/api/article/restore', 'POST', { ids: [id] }).then(res => { if (res.code === 200) location.reload(); else Swal.fire('失败', res.msg, 'error'); }).catch(() => Swal.fire('错误', '请求失败', 'error')); });
+}
+function hardDeleteArticle(id) {
+    confirmPermanentDelete('彻底删除这篇文章？', '将永久删除这篇文章及其标签关联。', '彻底删除')
+        .then(r => { if (r.isConfirmed) apiRequest('/admin/api/article/hard-delete', 'POST', { ids: [id] }).then(res => { if (res.code === 200) location.reload(); else Swal.fire('失败', res.msg, 'error'); }).catch(() => Swal.fire('错误', '请求失败', 'error')); });
+}
+
+document.addEventListener('DOMContentLoaded', updateSelection);
+
+// ─── 分页跳转 ────────────────────────────────────────────
+function jumpToPage() {
+    var total = {{.totalPages}};
+    var v = parseInt(document.getElementById('jumpPage').value);
+    if (!v || v < 1 || v > total) { Swal.fire('提示', '请输入有效页码（1-' + total + '）', 'info'); return; }
+    var url = new URL(window.location.href);
+    url.searchParams.set('page', v);
+    window.location.href = url.toString();
+}
+</script>
+{{end}}

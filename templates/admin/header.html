@@ -1,0 +1,32 @@
+{{ define "header.html" }}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{if .title}}{{.title}} - {{end}}零一手记 · 内容管理</title>
+    <link href="{{assetPath "/static/vendor/bootstrap-4.6.2/css/bootstrap.min.css"}}" rel="stylesheet">
+    <link href="{{assetPath "/static/vendor/font-awesome-5.15.4/css/all.min.css"}}" rel="stylesheet">
+    <link rel="stylesheet" href="{{assetPath "/static/css/admin/admin-redesign.css"}}?v=20261127-cool-surfaces">
+    <link rel="stylesheet" href="{{assetPath "/static/css/admin/sidebar.css"}}?v=20261127-red-blue">
+    <script defer src="{{assetPath "/static/js/admin/sidebar.js"}}?v=20261127"></script>
+    {{if .titleHelp}}<link rel="stylesheet" href="{{assetPath "/static/css/admin/header-help.css"}}?v=20261126">{{end}}
+    <script src="{{assetPath "/static/vendor/sweetalert2-11.7.32/sweetalert2.all.min.js"}}"></script>
+</head>
+<body>
+<div class="admin-layout">
+    {{ template "sidebar.html" . }}
+    <div class="admin-main">
+        <header class="admin-header{{if .settingsLayout}} settings-header{{end}}">
+            <div class="admin-header-main">
+                <div class="admin-header-title-group">
+                    <h1 class="page-title">{{if .title}}{{.title}}{{else}}管理后台{{end}}</h1>
+                    {{if .titleHelp}}<details class="tax-help"><summary aria-label="{{.title}}说明">?</summary><p>{{.titleHelp}}</p></details>{{end}}
+                </div>
+                <div class="admin-header-actions">
+                    {{ template "header_menu.html" . }}
+                </div>
+            </div>
+        </header>
+        <div class="admin-content">
+{{ end }}

@@ -1,0 +1,368 @@
+{{define "setting_about.html"}}
+{{if not .embedded}}
+{{ template "header.html" dict "title" "关于设置" "active" "sys_basic" "setting" .setting }}
+<link rel="stylesheet" href="{{assetPath "/static/css/admin/article-help.css"}}">
+<script src="{{assetPath "/static/js/admin/article-help.js"}}" defer></script>
+<div class="page-header about-setting-header">
+    <div class="page-header-actions">
+        <a href="/admin/system/basic" class="btn btn-secondary">← 返回全局设置</a>
+    </div>
+</div>
+{{end}}
+<div class="{{if .embedded}}settings-profile{{else}}card about-setting-card{{end}}">
+    <link rel="stylesheet" href="{{assetPath "/static/css/admin/profile-contacts.css"}}?v=20261127-green-switches">
+    <form id="aboutForm" novalidate onsubmit="submitAbout(event)">
+        <input type="hidden" name="id" value="{{.setting.ID}}">
+        <input type="hidden" name="github_url" value="{{.setting.GithubUrl}}">
+
+        <div class="about-form-body">
+            <!-- 左列：头像 -->
+            <div class="about-avatar-col">
+                <div class="about-field-heading">
+                    <span class="form-label">头像</span>
+                    {{template "field_help.html" dict "label" "头像" "text" "显示在前台关于页。点击上传或更换头像，支持 JPG / PNG / GIF，最大 2 MB。"}}
+                </div>
+                <button type="button" class="avatar-uploader" id="avatarUploader" onclick="triggerAvatarUpload()"
+                        aria-label="{{if .setting.Avatar}}更换头像{{else}}点击上传头像{{end}}" aria-describedby="avatarStatus">
+                    <img {{if .setting.Avatar}}src="{{.setting.Avatar}}"{{else}}hidden{{end}}
+                         id="previewImg" class="avatar-img" alt="头像预览" width="120" height="120">
+                    <span class="avatar-placeholder" id="avatarPlaceholder" {{if .setting.Avatar}}hidden{{end}}>
+                        <i class="fas fa-user" aria-hidden="true"></i>
+                        <span>点击上传</span>
+                    </span>
+                    <span class="avatar-overlay" aria-hidden="true">
+                        <i class="fas fa-camera" aria-hidden="true"></i>
+                        <span>更换头像</span>
+                    </span>
+                </button>
+                <input type="file" name="avatar_file" id="avatarFile" class="d-none" hidden
+                       accept="image/jpeg,image/png,image/gif"
+                       onchange="onAvatarFileChange(this)">
+                <p class="avatar-status" id="avatarStatus" role="status" hidden></p>
+            </div>
+
+            <!-- 右列：其余字段 -->
+            <div class="about-fields-col">
+                <div class="form-group compact-field"><label class="form-label" for="aboutProfileName">博主名称</label><input id="aboutProfileName" name="profile_name" class="form-control" value="{{.setting.ProfileName}}" maxlength="100" placeholder="留空沿用网站标题"></div>
+                <div class="compact-form-grid compact-form-grid-2">
+                    <div class="form-group compact-field">
+                        <label class="form-label" for="aboutTitle">关于页标题</label>
+                        <input id="aboutTitle" name="about_title" class="form-control" value="{{.setting.AboutTitle}}" maxlength="60" placeholder="关于我">
+                    </div>
+                    <div class="form-group compact-field">
+                        <label class="form-label" for="aboutHeroStyle">顶部背景</label>
+                        <select id="aboutHeroStyle" name="about_hero_style" class="form-control">
+                            <option value="mist" {{if eq .setting.AboutHeroPreset "mist"}}selected{{end}}>暮色山雾 · 灰蓝</option>
+                            <option value="forest" {{if eq .setting.AboutHeroPreset "forest"}}selected{{end}}>静谧森林 · 深绿</option>
+                            <option value="ocean" {{if eq .setting.AboutHeroPreset "ocean"}}selected{{end}}>夜色海面 · 藏蓝</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="compact-form-grid compact-form-grid-2">
+                    <div class="form-group compact-field">
+                        <div class="about-field-heading">
+                            <label class="form-label" for="aboutMotto">座右铭 (Motto)</label>
+                            {{template "field_help.html" dict "label" "座右铭" "text" "显示在前台关于页，作为个人介绍的简短标语。"}}
+                        </div>
+                        <input type="text" id="aboutMotto" name="motto" class="form-control" value="{{.setting.Motto}}" placeholder="例如：Less is more">
+                    </div>
+                    <div class="form-group compact-field">
+                        <div class="about-field-heading">
+                            <label class="form-label" for="aboutEmail">联系邮箱</label>
+                            {{template "field_help.html" dict "label" "联系邮箱" "text" "仅在关于页顶部显示邮箱图标，点击可发邮件或复制邮箱。留空时隐藏入口，与账号登录邮箱独立。"}}
+                        </div>
+                        <input type="email" id="aboutEmail" name="email" class="form-control" value="{{.setting.Email}}" placeholder="your@email.com" autocomplete="email">
+                    </div>
+                </div>
+
+                <div class="form-group compact-field">
+                    <div class="about-field-heading">
+                        <label class="form-label" for="aboutBio">个人简介 (Bio)</label>
+                        {{template "field_help.html" dict "label" "个人简介" "text" "用于首页等页面的博主名片，建议保持简短。关于页正文留空时，也会显示这段简介。"}}
+                    </div>
+                    <textarea id="aboutBio" name="profile_intro" class="form-control" rows="5"
+                              aria-describedby="bioCount"
+                              placeholder="介绍你的技术方向、兴趣，以及这个博客记录的内容。">{{.setting.ProfileIntro}}</textarea>
+                    <div class="about-bio-meta">
+                        <small id="bioCount">0 字</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <section class="about-contact-setting" aria-labelledby="socialLinksTitle">
+            <div class="about-section-heading">
+                <div class="about-field-heading">
+                    <span class="form-label" id="socialLinksTitle">联系方式</span>
+                    {{template "field_help.html" dict "label" "联系方式" "text" "点击添加或编辑填写表单，每条单独保存。仅在关于页顶部展示平台图标，上下箭头调整顺序，开关控制显示。微信请上传二维码。"}}
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addSocialLink()">+ 添加联系方式</button>
+            </div>
+            <input type="hidden" name="bilibili_url" id="socialLinksJson" value="{{.setting.BilibiliUrl}}">
+            <ol id="socialLinksList" class="social-ordered-list" role="list" aria-labelledby="socialLinksTitle"></ol>
+            <p id="socialLinksEmpty" class="social-empty" hidden>还没有添加联系方式。可选择微信、QQ、小红书、B站、抖音、微博、知乎等常用平台。</p>
+            <p id="socialLinksStatus" class="social-empty" role="status" hidden></p>
+        </section>
+
+        <section class="about-contact-setting about-bookmark-setting" aria-labelledby="bookmarkLinksTitle">
+            <div class="about-section-heading">
+                <div class="about-field-heading">
+                    <span class="form-label" id="bookmarkLinksTitle">收藏链接</span>
+                    {{template "field_help.html" dict "label" "收藏链接" "text" "点击添加或编辑填写表单，每条单独保存。在关于页正文底部展示网站图标与名称。名称留空会自动识别，上下箭头调整顺序，开关控制显示。"}}
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addBookmarkLink()">+ 添加收藏</button>
+            </div>
+            <ol id="bookmarkLinksList" class="social-ordered-list" role="list" aria-labelledby="bookmarkLinksTitle"></ol>
+            <p id="bookmarkLinksEmpty" class="social-empty" hidden>还没有收藏链接，添加常用工具或喜欢的网站吧。</p>
+        </section>
+
+        <section class="about-body-setting" aria-labelledby="aboutBodyTitle">
+            <div class="about-field-heading">
+                <label class="form-label" id="aboutBodyTitle" for="aboutBodySource">关于页正文（Markdown）</label>
+                {{template "field_help.html" dict "label" "关于页正文" "text" "仅显示在关于页。支持标题、列表、链接、图片、代码和表格，可在右侧预览。留空时显示个人简介。"}}
+            </div>
+            <textarea id="aboutBodySource" name="about_body" class="form-control" rows="14" spellcheck="false"
+                      placeholder="## 关于我&#10;&#10;写下你的经历、技术方向和兴趣爱好…">{{.setting.AboutBody}}</textarea>
+            <div id="aboutBodyEditor" hidden data-assets="{{assetPath "/static/vendor/vditor-4.0.1"}}" aria-label="关于页 Markdown 正文编辑器"></div>
+            <p id="aboutBodyStatus" class="about-body-status" role="status" hidden></p>
+        </section>
+
+        <!-- 吸底保存栏（复用全局设置样式） -->
+        <div class="{{if .embedded}}setting-action-bar{{else}}setting-submit-bar{{end}}">
+            <button type="submit" id="aboutSave" class="btn btn-primary btn-lg">保存设置</button>
+        </div>
+    </form>
+</div>
+{{if not .embedded}}{{ template "footer.html" . }}{{end}}
+<style>
+/* ---------- 整体布局 ---------- */
+.about-setting-header { max-width: 896px; margin: 0 auto 18px; justify-content: flex-end; }
+.about-setting-card { width: 100%; max-width: 896px; margin: 0 auto 20px; padding: 0; overflow: hidden; }
+.about-form-body {
+    display: flex;
+    gap: 24px;
+    padding: 24px;
+    align-items: flex-start;
+}
+
+/* ---------- 左列：头像 ---------- */
+.about-avatar-col {
+    flex: 0 0 128px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+}
+.about-field-heading { display: flex; align-items: center; gap: 6px; min-height: 24px; margin-bottom: 8px; }
+.about-field-heading .form-label { margin: 0; }
+.about-avatar-col .about-field-heading { align-self: flex-start; }
+.about-section-heading .about-field-heading { margin-bottom: 0; }
+.avatar-uploader {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    cursor: pointer;
+    overflow: hidden;
+    border: 3px solid var(--border, #e2e8f0);
+    padding: 0;
+    background: var(--bg-page);
+    font: inherit;
+    transition: border-color .2s;
+}
+.avatar-uploader:hover { border-color: var(--primary); }
+.avatar-uploader:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+.avatar-img[hidden], .avatar-placeholder[hidden] { display: none; }
+.avatar-placeholder { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--text-secondary); font-size: 12px; }
+.avatar-placeholder i { font-size: 26px; color: var(--text-muted); }
+.avatar-img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 50%;
+}
+.avatar-overlay {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: #fff;
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity .2s;
+}
+.avatar-uploader.has-avatar:hover .avatar-overlay,
+.avatar-uploader.has-avatar:focus-visible .avatar-overlay { opacity: 1; }
+.avatar-overlay i { font-size: 20px; }
+.avatar-status { margin: 0; font-size: 12px; color: var(--text-secondary); text-align: center; }
+.avatar-status[hidden] { display: none; }
+
+/* ---------- 右列：字段 ---------- */
+.about-fields-col { flex: 1; min-width: 0; display: grid; gap: 20px; }
+.about-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.about-section-heading .form-label { margin: 0; }
+.about-bio-meta { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; color: var(--text-secondary); }
+#bioCount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#aboutBio { height: 130px; min-height: 130px; resize: none; line-height: 1.5; }
+.about-body-setting { padding:24px; border-top:1px solid var(--border); min-width:0; }
+#aboutBodySource { height:auto; min-height:320px; resize:vertical; font-family:"SFMono-Regular",Consolas,monospace; font-size:14px; line-height:1.8; }
+#aboutBodyEditor { min-width:0; border-radius:6px; }
+#aboutBodyEditor.vditor--fullscreen { z-index:1200; }
+#aboutBodyEditor .vditor-toolbar { flex-wrap:wrap; padding-left:8px !important; }
+#aboutBodyEditor .vditor-content > * { min-width:0; }
+.about-body-status { margin:10px 0 0; font-size:13px; color:var(--text-secondary); }
+.about-body-setting [hidden] { display:none !important; }
+
+/* ---------- 吸底保存栏（与全局设置完全一致） ---------- */
+.setting-submit-bar {
+    background: var(--bg-card);
+    display: flex;
+    justify-content: flex-end;
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+}
+
+/* ---------- 复用全局设置的表单网格 ---------- */
+.compact-form-grid { display: grid; gap: 16px; }
+.compact-form-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.compact-field { margin-bottom: 0; }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 768px) {
+    .about-form-body { flex-direction: column; align-items: stretch; }
+    .about-avatar-col { flex: none; align-self: flex-start; }
+    .avatar-uploader { width: 96px; height: 96px; }
+}
+@media (max-width: 480px) {
+    .about-form-body { padding: 20px 16px; }
+    .about-body-setting { padding:20px 16px; }
+    .compact-form-grid-2 { grid-template-columns: 1fr; }
+    .about-contact-setting .about-section-heading { align-items:flex-start; flex-wrap:wrap; }
+    .setting-submit-bar { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .avatar-uploader, .avatar-overlay { transition: none; }
+}
+</style>
+<script>
+/* ===== 头像上传：即时预览 ===== */
+var avatarObjectUrl = null;
+function setAvatarError(message) {
+    var status = document.getElementById('avatarStatus');
+    status.textContent = message || '';
+    status.hidden = !message;
+}
+
+function setAvatarPreview(ready) {
+    document.getElementById('previewImg').hidden = !ready;
+    document.getElementById('avatarPlaceholder').hidden = ready;
+    var uploader = document.getElementById('avatarUploader');
+    uploader.classList.toggle('has-avatar', ready);
+    uploader.setAttribute('aria-label', ready ? '更换头像' : '点击上传头像');
+}
+
+function triggerAvatarUpload() {
+    document.getElementById('avatarFile').click();
+}
+
+function onAvatarFileChange(input) {
+    if (!(input.files && input.files[0])) return;
+    var file = input.files[0];
+    if (file.size <= 0 || file.size > 2 * 1024 * 1024 ||
+        !/\.(jpe?g|png|gif)$/i.test(file.name)) {
+        input.value = '';
+        Swal.fire('无法上传', '请选择 2 MB 以内的 JPG、PNG 或 GIF 图片。', 'warning');
+        return;
+    }
+    if (avatarObjectUrl) URL.revokeObjectURL(avatarObjectUrl);
+    avatarObjectUrl = URL.createObjectURL(file);
+    var img = document.getElementById('previewImg');
+    setAvatarError();
+    img.src = avatarObjectUrl;
+}
+
+/* ===== 提交 ===== */
+var aboutSaving = false;
+function submitAbout(event) {
+    if (event) event.preventDefault();
+    if (aboutSaving) return;
+    if (window.ProfileContactsEditor && !window.ProfileContactsEditor.canSubmit()) return;
+    if (window.AboutBodyEditor && !window.AboutBodyEditor.canSubmit()) return;
+    syncSocialLinks();
+    var form = document.getElementById('aboutForm');
+    if (!form.reportValidity()) return;
+    var data = new FormData(form);
+    // 头像文件（如果用户选择了）
+    var avatarFile = document.getElementById('avatarFile');
+    if (avatarFile.files && avatarFile.files[0]) {
+        data.set('avatar_file', avatarFile.files[0]);
+    }
+    var saveButton = document.getElementById('aboutSave');
+    aboutSaving = true;
+    saveButton.disabled = true;
+    saveButton.textContent = '保存中…';
+    AdminCommon.request('/admin/api/settings', 'PUT', data).then(function(res) {
+        if (res.code === 200) {
+            if (res.data && res.data.avatar) {
+                document.getElementById('previewImg').src = res.data.avatar;
+            }
+            Swal.fire({ title: '保存成功', text: '关于设置已更新', icon: 'success', timer: 1500, showConfirmButton: false })
+                .then(function() {
+                    if (!document.querySelector('.settings-page')) window.location.reload();
+                    else document.getElementById('avatarFile').value = '';
+                });
+        } else {
+            Swal.fire('保存失败', res.msg || '请稍后重试', 'error');
+        }
+    }).catch(function() {
+        Swal.fire('保存失败', '网络请求失败，请稍后重试。', 'error');
+    }).finally(function() {
+        aboutSaving = false;
+        saveButton.disabled = false;
+        saveButton.textContent = '保存设置';
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    renderSocialLinks();
+    var bio = document.getElementById('aboutBio');
+    function updateBioCount() {
+        document.getElementById('bioCount').textContent = Array.from(bio.value).length + ' 字';
+    }
+    bio.addEventListener('input', updateBioCount);
+    updateBioCount();
+    var img = document.getElementById('previewImg');
+    img.addEventListener('load', function() {
+        setAvatarPreview(true);
+        setAvatarError();
+        if (avatarObjectUrl && img.getAttribute('src') !== avatarObjectUrl) {
+            URL.revokeObjectURL(avatarObjectUrl);
+            avatarObjectUrl = null;
+        }
+    });
+    img.addEventListener('error', function() {
+        setAvatarPreview(false);
+        setAvatarError('已保存的头像无法加载，图片可能已移除，请重新上传并保存。');
+        document.getElementById('avatarFile').value = '';
+        if (avatarObjectUrl) {
+            URL.revokeObjectURL(avatarObjectUrl);
+            avatarObjectUrl = null;
+        }
+    });
+    if (!(img.getAttribute('src') || '').trim()) {
+        setAvatarPreview(false);
+        setAvatarError();
+    } else if (img.complete) {
+        setAvatarPreview(img.naturalWidth > 0);
+        setAvatarError(img.naturalWidth > 0 ? '' : '已保存的头像无法加载，图片可能已移除，请重新上传并保存。');
+    }
+});
+</script>
+<script src="{{assetPath "/static/js/admin/profile-contacts.js"}}?v=20261127-optional-link" defer></script>
+<script src="{{assetPath "/static/js/admin/about-editor.js"}}?v=20261126" defer></script>
+{{end}}

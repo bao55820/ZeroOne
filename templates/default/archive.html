@@ -1,0 +1,54 @@
+{{define "default/archive.html"}}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>历史归档 · {{.SiteName}}</title>
+    {{template "default/head_meta.html" .}}
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/style.css"}}">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/home.css"}}">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/home-motion.css"}}?v=20261127-clean-covers">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/taxonomy-directory.css"}}?v=20261126-pastels">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/archive.css"}}?v=20261126-entry-hover">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/reading-sidebar.css"}}?v=20261127-clean-covers">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/pagination.css"}}?v=20261126-soft-selection">
+</head>
+<body class="journal-cards taxonomy-page archive-page">
+{{template "default/nav.html" dict "setting" .setting "active" "archive" "navMenu" .navMenu "SiteName" .SiteName}}
+<div class="taxonomy-layout">
+<main class="taxonomy-main archive-paper">
+    <h1 class="directory-sr-only">历史归档</h1>
+    <div class="archive-timeline">
+    {{range .ArchiveTree}}
+        {{$year := .YearName}}
+        {{range .Months}}
+        <section class="archive-month" aria-label="{{$year}}年{{.MonthName}}的文章">
+            <h2 class="archive-month-heading">{{$year}}<span aria-hidden="true"> / </span>{{.MonthName}}</h2>
+            <ol class="archive-entries">
+            {{$previousDate := ""}}
+            {{range .Articles}}
+                {{$date := .DisplayPublishedAt.Format "2006-01-02"}}
+                <li {{if ne $previousDate $date}}id="day-{{$date}}"{{end}} {{if eq $.archiveTargetDate $date}}class="archive-day-selected"{{end}}>
+                    <a class="archive-entry" href="/post/{{if .Slug}}{{pathEscape .Slug}}{{else}}{{.ID}}{{end}}">
+                        <time datetime="{{.DisplayPublishedAt.Format "2006-01-02"}}">{{.DisplayPublishedAt.Format "2006-01-02"}}</time>
+                        <span class="archive-entry-title">{{.Title}}</span>
+                    </a>
+                </li>
+                {{$previousDate = $date}}
+            {{end}}
+            </ol>
+        </section>
+        {{end}}
+    {{else}}
+        <p class="archive-empty">还没有已发布的文章，新的记录正在酝酿。</p>
+    {{end}}
+    </div>
+    {{template "default/pagination.html" dict "label" "归档分页" "page" .page "totalPages" .totalPages "pages" .pageNumbers "urls" .readingPageURLs "total" .total}}
+</main>
+{{template "default/home_sidebar.html" .}}
+</div>
+{{template "default/footer.html" dict "setting" .setting "quietBackground" true}}
+</body>
+</html>
+{{end}}

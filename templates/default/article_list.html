@@ -1,0 +1,82 @@
+{{define "default/article_list.html"}}
+{{$categoryGroups := or .categoryGroups .navMenu}}
+{{$activeCategory := or .activeCategory .activeNav}}
+{{$categoryColumns := or .categoryColumns .navSubColumns}}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{if .columnName}}{{.columnName}}{{else if .activeCat}}{{.activeCat}}{{else}}文章搜索{{end}}{{range .activeTagNames}} · {{.}}{{end}} · {{.SiteName}}</title>
+    {{template "default/head_meta.html" .}}
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/style.css"}}">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/home.css"}}">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/home-motion.css"}}?v=20261127-clean-covers">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/taxonomy-directory.css"}}?v=20261126-night-colors">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/article-list.css"}}?v=20261126-night-colors">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/reading-sidebar.css"}}?v=20261127-clean-covers">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/pagination.css"}}?v=20261126-soft-selection">
+</head>
+<body class="journal-cards taxonomy-page article-list-page">
+{{template "default/nav.html" dict "setting" .setting "active" "articles" "activeCategory" $activeCategory "activeNav" $activeCategory "activeColumn" .activeColumn "categoryGroups" $categoryGroups "SiteName" .SiteName}}
+<div class="taxonomy-layout">
+<main class="taxonomy-main article-list-panel{{if .activeColumn}} column-list-panel{{end}}">
+    <div class="reading-list-overview">
+    <header class="reading-list-heading">
+        {{if .activeColumn}}<span class="reading-page-kind">专栏</span>{{else if $activeCategory}}<span class="reading-page-kind">分类</span>{{else if .unifiedReadingList}}<span class="reading-page-kind">文章</span>{{end}}
+        <h1>{{if and .activeColumn $activeCategory}}<a class="reading-path-parent" href="{{.columnGroupURL}}{{if .listPageSize}}?limit={{.listPageSize}}{{end}}">{{$activeCategory}}</a><span class="reading-path-separator" aria-hidden="true">/</span>{{end}}<span>{{if .columnName}}{{.columnName}}{{else if .activeCat}}{{.activeCat}}{{else}}文章搜索{{end}}</span>{{if .activeTagNames}}<span class="reading-path-separator" aria-hidden="true">/</span><span class="reading-path-tags"><span>标签</span>{{range .activeTagNames}}<span class="reading-path-tag">{{.}}</span>{{end}}</span>{{end}}</h1>
+    </header>
+    {{if .columnDesc}}<div class="reading-intro">{{renderMarkdownInline .columnDesc}}</div>{{end}}
+    <div class="reading-list-tools">
+        {{if and $categoryGroups (or $activeCategory .activeColumn .unifiedReadingList)}}
+        <nav class="reading-filters" data-filter-kind="categories" aria-label="选择分类">
+            <span>切换分类</span>
+            {{range $categoryGroups}}
+            <a href="/nav/{{pathEscape .Name}}{{if $.listPageSize}}?limit={{$.listPageSize}}{{end}}" {{if eq $activeCategory .Name}}class="is-active" aria-current="page"{{end}}>{{.Name}}</a>
+            {{end}}
+        </nav>
+        {{end}}
+        {{if $categoryColumns}}
+        <nav class="reading-filters" data-filter-kind="columns" aria-label="选择专栏">
+            <span>切换专栏</span>
+            <a href="{{if .columnGroupURL}}{{.columnGroupURL}}{{else}}{{.listBasePath}}{{end}}{{if .listPageSize}}?limit={{.listPageSize}}{{if .keyword}}&amp;q={{urlquery .keyword}}{{end}}{{else if .keyword}}?q={{urlquery .keyword}}{{end}}" {{if not .activeColumn}}class="is-active" aria-current="page"{{end}}>全部文章</a>
+            {{range $categoryColumns}}
+            <a href="/column/{{pathEscape .Name}}{{if $.listPageSize}}?limit={{$.listPageSize}}{{if $.keyword}}&amp;q={{urlquery $.keyword}}{{end}}{{else if $.keyword}}?q={{urlquery $.keyword}}{{end}}" {{if eq $.activeColumn .Name}}class="is-active" aria-current="page"{{end}}>{{.Name}}</a>
+            {{end}}
+        </nav>
+        {{end}}
+        {{if .columnTags}}
+        <nav class="reading-filters" data-filter-kind="tags" aria-label="标签筛选">
+            <span>筛选标签</span>
+            <a href="{{.tagClearURL}}" {{if not .activeTagNames}}class="is-active" aria-current="page"{{end}}>全部标签</a>
+            {{range .columnTags}}{{$tag := .}}<a href="{{index $.tagToggleURLs .ID}}" {{if index $.activeTagIDs .ID}}class="is-active" data-selected="true" aria-label="{{.Name}}，已选中，点击取消"{{else}}aria-label="{{.Name}}，点击选择"{{end}}>{{.Name}}{{if gt (index $.tagNameCounts .Name) 1}}<small>{{if eq .CategoryID 0}} · 全局{{else}}{{range $.navSubColumns}}{{if eq .ID $tag.CategoryID}} · {{.Name}}{{end}}{{end}}{{end}}</small>{{end}}{{if index $.activeTagIDs .ID}}<span class="reading-tag-check" aria-hidden="true">✓</span>{{end}}</a>{{end}}
+            <small class="reading-filter-hint">可多选 · 匹配任一标签</small>
+        </nav>
+        {{end}}
+        {{if and (not .activeColumn) (not $activeCategory) (not .unifiedReadingList)}}
+        <form action="{{.listBasePath}}" method="get" class="reading-search" role="search" autocomplete="off">
+            {{if .listPageSize}}<input type="hidden" name="limit" value="{{.listPageSize}}">{{end}}
+            {{if .activeTag}}<input type="hidden" name="tag" value="{{.activeTag}}">{{end}}
+            {{if and .activeCat (eq .listBasePath "/")}}<input type="hidden" name="category" value="{{.activeCat}}">{{end}}
+            <input type="search" name="q" value="{{.keyword}}" placeholder="搜索文章…" aria-label="文章关键词">
+            <button type="submit">搜索</button>
+        </form>
+        {{end}}
+    </div>
+    {{if .keyword}}<div class="reading-query"><span>关键词：{{.keyword}}</span><a href="{{.listBasePath}}{{if .activeTag}}?tag={{urlquery .activeTag}}{{else if and .activeCat (eq .listBasePath "/")}}?category={{urlquery .activeCat}}{{end}}">清除搜索</a></div>{{end}}
+    </div>
+    <div class="reading-articles{{if eq .listPageSize 9}} reading-grid-nine{{end}}">
+    {{range .articles}}
+        {{template "default/reading_article.html" dict "article" . "date" (index $.CreatedAtMap .ID) "showReadCount" $.settingExt.ShowReadCount}}
+    {{else}}
+        <div class="reading-empty"><h2>{{if or .keyword .activeTagNames}}没有找到匹配的文章{{else}}这里还没有已发布的文章{{end}}</h2><p>{{if or .keyword .activeTagNames}}试试其他关键词或标签。{{else}}内容整理中，可以先浏览其他主题。{{end}}</p><a href="/topics">浏览快速导航 →</a></div>
+    {{end}}
+    </div>
+    {{template "default/pagination.html" dict "label" "文章分页" "page" .page "totalPages" .totalPages "pages" .pageNumbers "urls" .readingPageURLs "total" .total "pageSize" .listPageSize "sizeURLs" .readingSizeURLs "first" .listFirst "last" .listLast}}
+</main>
+{{template "default/home_sidebar.html" .}}
+</div>
+{{template "default/footer.html" dict "setting" .setting "quietBackground" true}}
+</body>
+</html>
+{{end}}

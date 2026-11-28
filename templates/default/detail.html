@@ -1,0 +1,126 @@
+{{define "default/detail.html"}}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.article.Title}} - {{.SiteName}}</title>
+    {{ template "default/head_meta.html" . }}
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/style.css"}}?v=20261101-sticky">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/home.css"}}">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/home-motion.css"}}?v=20261127-clean-covers">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css/github-markdown.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.11.1/styles/github.min.css">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/minimal-pages.css"}}?v=20261102-breadcrumb">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/reading-sidebar.css"}}?v=20261127-clean-covers">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/article-detail.css"}}?v=20261126-reading-actions">
+</head>
+<body class="minimal-page minimal-detail journal-cards">
+    {{ template "default/nav.html" dict "setting" .setting "active" "" "categories" .categories "navMenu" .navMenu "SiteName" .SiteName }}
+    <div class="container detail-page">
+        <header class="article-hero" data-background="{{.setting.AboutHeroPreset}}" aria-labelledby="article-title">
+            <div class="article-hero-copy">
+                <nav class="page-breadcrumb" aria-label="当前位置">
+                    <a href="/">首页</a>
+                    {{if .article.Category}}{{range .navMenu}}{{if eq .ID $.article.Category.NavID}}<span aria-hidden="true">/</span><a href="/nav/{{pathEscape .Name}}">{{.Name}}</a>{{end}}{{end}}{{if not .article.Category.Hidden}}<span aria-hidden="true">/</span><a href="/column/{{pathEscape .article.Category.Name}}">{{.article.Category.Name}}</a>{{end}}{{end}}
+                </nav>
+                <h1 id="article-title" class="post-title">{{.article.Title}}</h1>
+                {{$updated := .article.UpdatedAt}}{{if $updated.IsZero}}{{$updated = .article.DisplayPublishedAt}}{{end}}
+                <div class="article-hero-meta">
+                    <div><span>发布时间</span><time data-article-published datetime="{{.article.DisplayPublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.article.DisplayPublishedAt.Format "2006-01-02"}}</time></div>
+                    <div><span>最后更新</span><time data-article-updated datetime="{{$updated.Format "2006-01-02T15:04:05Z07:00"}}">{{$updated.Format "2006-01-02"}}</time></div>
+                    {{if .settingExt.ShowReadCount}}<div><span>查看次数</span><span class="js-read-count">{{.article.ReadCount}}</span></div>{{end}}
+                </div>
+                {{if .article.Tags}}<div class="article-hero-tags" role="group" aria-label="文章标签">
+                    {{range .article.Tags}}<span>{{.Name}}</span>{{end}}
+                </div>{{end}}
+            </div>
+        </header>
+        <div class="detail-shell">
+            <main>
+                <article class="article-detail-card">
+                    <div class="mobile-reading" id="mobileReading" hidden>
+                        <div class="article-reading-status"><span>阅读进度</span><span id="mobile-reading-percent">0%</span></div>
+                        <progress id="mobile-reading-progress" class="article-reading-progress" value="0" max="100" aria-label="正文阅读进度">0%</progress>
+                        <details class="mobile-toc" id="mobileToc" hidden>
+                            <summary>文章目录</summary>
+                            <nav id="mobileArticleToc" class="toc-list" aria-label="文章目录"></nav>
+                        </details>
+                    </div>
+                    <div class="article-content-wrap">
+                        <div id="article-content" class="markdown-body">{{.content}}</div>
+                    </div>
+                </article>
+                        {{if or .prevArticle.ID .nextArticle.ID}}
+                        <nav class="article-neighbors{{if not (and .prevArticle.ID .nextArticle.ID)}} is-single{{end}}" aria-label="前后篇文章">
+                            {{if .prevArticle.ID}}
+                            <a class="neighbor-link" href="/post/{{if .prevArticle.Slug}}{{pathEscape .prevArticle.Slug}}{{else}}{{.prevArticle.ID}}{{end}}" rel="prev">
+                                <span class="neighbor-direction" aria-hidden="true">←</span>
+                                <span class="neighbor-copy"><span class="neighbor-label">上一篇</span><span class="neighbor-title" title="{{.prevArticle.Title}}">{{.prevArticle.Title}}</span></span>
+                            </a>
+                            {{end}}
+                            {{if .nextArticle.ID}}
+                            <a class="neighbor-link neighbor-next" href="/post/{{if .nextArticle.Slug}}{{pathEscape .nextArticle.Slug}}{{else}}{{.nextArticle.ID}}{{end}}" rel="next">
+                                <span class="neighbor-copy"><span class="neighbor-label">下一篇</span><span class="neighbor-title" title="{{.nextArticle.Title}}">{{.nextArticle.Title}}</span></span>
+                                <span class="neighbor-direction" aria-hidden="true">→</span>
+                            </a>
+                            {{end}}
+                        </nav>
+                        {{end}}
+            </main>
+            {{template "default/home_sidebar.html" .}}
+        </div>
+    </div>
+    <nav class="article-reading-actions" id="articleReadingActions" aria-label="阅读快捷操作" hidden>
+        <button type="button" id="articleReturnTop" class="article-reading-action">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14M12 20V8m-5 5 5-5 5 5"/></svg>
+            <span>回到顶部</span>
+        </button>
+        <a href="{{pagePath "/"}}" class="article-reading-action">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h14V9M9 20v-7h6v7"/></svg>
+            <span>回到首页</span>
+        </a>
+    </nav>
+    {{ template "default/footer.html" dict "setting" .setting "quietBackground" true }}
+    <script src="{{assetPath "/static/js/default/common.js"}}?v=20260715"></script>
+    <script src="{{assetPath "/static/js/default/article-reading.js"}}?v=20261126-reading-actions" defer></script>
+    <script async src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js"
+            onload="if (window.DefaultCommon) window.DefaultCommon.safeHighlight();"
+            onerror="if (!this.dataset.fallbackLoaded) { this.dataset.fallbackLoaded = '1'; this.src = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js'; }"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            if (window.DefaultCommon) window.DefaultCommon.safeHighlight();
+            document.querySelectorAll("#article-content pre").forEach(function (pre) {
+                var code = pre.querySelector("code");
+                var shell = document.createElement("div");
+                shell.className = "code-block-shell";
+                var toolbar = document.createElement("div");
+                toolbar.className = "code-block-toolbar";
+                var language = document.createElement("span");
+                language.className = "code-lang-badge";
+                var match = code && code.className.match(/(?:language-|lang-)([\w-]+)/);
+                language.textContent = match ? match[1].toUpperCase() : "TEXT";
+                var copy = document.createElement("button");
+                copy.type = "button";
+                copy.className = "code-copy-btn";
+                copy.textContent = "复制代码";
+                copy.addEventListener("click", async function () {
+                    try {
+                        if (!navigator.clipboard) throw new Error("clipboard unavailable");
+                        await navigator.clipboard.writeText(code ? code.textContent : pre.textContent);
+                        copy.textContent = "已复制";
+                    } catch (error) {
+                        copy.textContent = "请选中代码复制";
+                    }
+                    setTimeout(function () { copy.textContent = "复制代码"; }, 1800);
+                });
+                toolbar.append(language, copy);
+                pre.parentNode.insertBefore(shell, pre);
+                shell.append(toolbar, pre);
+            });
+        });
+    </script>
+</body>
+</html>
+{{end}}

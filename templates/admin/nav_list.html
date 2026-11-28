@@ -1,0 +1,36 @@
+{{define "nav_list.html"}}
+{{ template "header.html" dict "title" "顶部导航管理" "active" "nav_list" }}
+<div class="page-header">
+    <div class="page-header-title"><p>顶部导航是纯展示容器，只负责前台顶栏分组；点击后展开其下的专栏。</p></div>
+    <div class="page-header-actions"><a href="/admin/nav/add" class="btn btn-primary"><i class="fas fa-plus"></i> 新建导航</a></div>
+</div>
+<div class="card">
+    <div class="alert alert-info mb-4"><strong>说明：</strong>顶部导航本身不直接关联文章。文章归属于「专栏」，专栏挂载在导航之下。权重越大越靠前。</div>
+    <table class="table table-hover">
+        <thead><tr><th style="width:80px;">权重</th><th>导航名称</th><th style="width:120px;">专栏数</th><th style="width:120px;">前台展示</th><th style="width:160px;">操作</th></tr></thead>
+        <tbody>
+        {{range .navs}}
+            <tr>
+                <td><span class="badge badge-primary">{{.Sort}}</span></td>
+                <td><strong>{{.Name}}</strong> <span class="text-muted ml-2">(ID: {{.ID}})</span></td>
+                <td>{{index $.counts .ID}}</td>
+                <td>{{if .Show}}<span class="badge badge-success">显示</span>{{else}}<span class="badge badge-secondary">隐藏</span>{{end}}</td>
+                <td>
+                    <a href="/admin/nav/edit/{{.ID}}" class="btn btn-primary btn-sm">编辑</a>
+                    <button class="btn btn-danger btn-sm" onclick="deleteNav({{.ID}}, '{{.Name}}')">删除</button>
+                </td>
+            </tr>
+        {{else}}
+            <tr><td colspan="5"><div class="empty-state"><i class="fas fa-compass"></i><div>暂无顶部导航，请点击右上角新建。</div></div></td></tr>
+        {{end}}
+        </tbody>
+    </table>
+</div>
+{{ template "footer.html" . }}
+<script>
+function deleteNav(id, name) {
+    Swal.fire({ title: '确定删除导航？', html: '删除「' + name + '」不会删除其下专栏，仅会把这些专栏的「所属导航」解除挂载。', icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: '确定删除', cancelButtonText: '取消' })
+    .then((r) => { if (r.isConfirmed) AdminCommon.request('/admin/api/nav/' + id, 'DELETE').then(res => { if(res.code === 200) location.reload(); else Swal.fire('失败', res.msg, 'error'); }); });
+}
+</script>
+{{end}}

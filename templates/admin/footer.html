@@ -1,0 +1,32 @@
+{{ define "footer.html" }}
+        </div>
+    </div>
+</div>
+<script src="{{assetPath "/static/vendor/jquery-3.7.1/jquery.min.js"}}"></script>
+<script src="{{assetPath "/static/vendor/bootstrap-4.6.2/js/bootstrap.bundle.min.js"}}"></script>
+<script src="{{assetPath "/static/js/admin/common.js"}}?v=20261127-upload-status"></script>
+
+<script>
+window.logout = function () {
+    Swal.fire({
+        title: '确定退出登录？',
+        text: '退出后需要重新登录才能继续管理内容。',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: '退出登录',
+        cancelButtonText: '取消',
+        confirmButtonColor: '#EF4444'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            localStorage.removeItem('admin_token');
+            document.cookie = 'admin_token=; path=/; max-age=0';
+            fetch('/admin/api/logout').finally(() => {
+                window.location.href = '/admin/login';
+            });
+        }
+    });
+};
+</script>
+</body>
+</html>
+{{ end }}

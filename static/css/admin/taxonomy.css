@@ -1,0 +1,79 @@
+.tax-page { color:#263344; font-size:14px; max-width:480px; }
+.tax-page button,.tax-page a { min-height:44px; }
+.tax-panel { background:#fff; border:1px solid #e1e6ed; border-radius:12px; }
+.tax-panel:focus-visible { outline:2px solid #3779cd; outline-offset:3px; }
+.tax-detail { min-width:0; padding:4px 16px 12px; }
+.tax-tabs { margin-bottom:16px; }
+.tax-tabs .post-tab { max-width:260px; font-size:16px; }
+.tax-tab-name { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.tax-tabs .post-tab .tab-count { flex-shrink:0; color:#2563eb; background:#eaf1ff; }
+.tax-add-row { border-top:1px solid #edf0f4; padding-top:8px; }
+.tax-add-button { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px dashed #b7c7d9; border-radius:8px; background:#f8fafc; color:#607b9b; cursor:pointer; }
+.tax-add-button svg { width:20px; height:20px; }
+.tax-add-button:hover { color:#2563eb; border-color:#6599df; background:#edf4ff; }
+.tax-table-heading,.tax-column { display:grid; grid-template-columns:minmax(0,1fr) 76px 72px 80px; align-items:center; column-gap:12px; }
+.tax-table-heading { padding:12px 0; color:#596b83; font-size:14px; font-weight:700; }
+.tax-table-heading>span:last-child { text-align:left; }
+.tax-column { min-height:48px; padding:0; border-top:1px solid #edf0f4; font-weight:400; }
+.tax-identity { min-width:0; display:flex; align-items:center; gap:8px; }
+.tax-name { font-size:14px; font-weight:400; color:#233144; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tax-orphan { color:#8995a5; font-size:11px; white-space:nowrap; }
+.tax-count { color:#7b8797; font-size:12px; white-space:nowrap; }
+.tax-actions { display:flex; align-items:center; justify-content:flex-start; gap:4px; }
+.tax-actions .tax-action { display:inline-flex; align-items:center; justify-content:center; flex:0 0 36px; width:36px; height:44px; padding:0; border:0; border-radius:6px; background:transparent; font-size:13px; cursor:pointer; }
+.tax-action-edit { color:var(--primary-hover); }
+.tax-action-delete { color:var(--danger); }
+.tax-action-edit:hover { background:var(--primary-light); }
+.tax-action-delete:hover { color:#a93333; background:#fff0f0; }
+.tax-link,.tax-icon { display:inline-flex; align-items:center; justify-content:center; border:0; background:transparent; color:#596b83; border-radius:7px; cursor:pointer; padding:0 10px; font-size:13px; }
+.tax-icon { width:44px; height:44px; padding:0; font-size:18px; }
+.tax-link:hover,.tax-icon:hover { background:#e7edf5; color:#24486e; }
+.tax-articles { color:#567493; text-decoration:none; display:inline-flex; align-items:center; font-size:13px; min-height:44px; white-space:nowrap; }
+.tax-articles:hover { text-decoration:underline; }
+.tax-switch { appearance:none; -webkit-appearance:none; width:36px; height:22px; border-radius:20px; position:relative; background:#b6c0ce; cursor:pointer; flex-shrink:0; transition:background .15s; margin:0; }
+.tax-switch::before { content:""; position:absolute; width:16px; height:16px; top:3px; left:3px; border-radius:50%; background:white; transition:transform .15s; }
+.tax-switch:checked { background:var(--success); }
+.tax-switch:checked::before { transform:translateX(14px); }
+.tax-switch:disabled { opacity:.5; }
+.tax-switch:focus-visible,.tax-page button:focus-visible,.tax-page a:focus-visible,.tax-drawer button:focus-visible { outline:2px solid #3779cd; outline-offset:3px; }
+.tax-empty { grid-column:1/-1; padding:40px 16px; text-align:center; color:#7b8798; }
+.tax-empty h2 { font-size:17px; margin-bottom:16px; color:#536478; }
+.tax-empty p { margin-bottom:12px; }
+.tax-notice { color:#526b85; margin:12px 0; min-height:20px; }
+.tax-drawer { position:fixed; left:auto; right:0; top:0; margin:0; width:480px; max-width:100vw; height:100dvh; max-height:100dvh; border:0; padding:0; color:#263344; box-shadow:-10px 0 50px #10203518; }
+.tax-drawer::backdrop,.tax-confirm::backdrop { background:#17243955; }
+.tax-drawer form { height:100%; display:flex; flex-direction:column; }
+.tax-drawer-header { padding:24px 28px; border-bottom:1px solid #e5e9ef; display:flex; justify-content:space-between; align-items:center; }
+.tax-drawer-header p { font-size:12px; color:#7e8b9c; margin-bottom:6px; }
+.tax-drawer-header h2 { font-size:22px; margin:0; }
+.tax-drawer-body { padding:28px; overflow:auto; flex:1; }
+.tax-drawer-body label { font-size:14px; font-weight:600; display:block; margin-bottom:9px; }
+.tax-drawer-body small { display:block; color:#8390a0; margin-top:8px; line-height:1.7; }
+.tax-drawer-body .form-control { height:44px; border-radius:8px; border-color:#dbe2eb; }
+.tax-drawer-body .tax-show-label { display:flex; align-items:center; justify-content:space-between; }
+.tax-drawer-footer { padding:18px 28px; border-top:1px solid #e5e9ef; display:flex; justify-content:flex-end; gap:10px; }
+.tax-drawer-footer button { min-width:88px; min-height:44px; }
+.tax-error { color:#bc4444; margin:16px 0 0; }
+.tax-confirm { padding:28px; border:0; border-radius:12px; width:420px; max-width:calc(100vw - 32px); color:#263344; box-shadow:0 12px 48px #10203520; }
+.tax-confirm h2 { font-size:20px; margin:0 0 14px; }
+.tax-confirm p { font-size:14px; line-height:1.8; color:#718096; margin-bottom:24px; }
+.tax-confirm-actions { display:flex; justify-content:flex-end; gap:10px; }
+.tax-confirm button { min-height:44px; }
+.tax-page [hidden],.tax-drawer [hidden] { display:none!important; }
+@media(max-width:1100px) {
+    .tax-table-heading,.tax-column { column-gap:8px; }
+}
+@media(max-width:760px) {
+    .tax-tabs .post-tab { max-width:220px; padding:10px 14px; }
+    .tax-detail { padding:4px 12px 12px; }
+    .tax-table-heading,.tax-column { grid-template-columns:minmax(0,1fr) 56px 56px 76px; column-gap:4px; }
+    .tax-column { min-height:48px; }
+    .tax-orphan { display:none; }
+    .tax-articles { font-size:12px; }
+    .tax-name { font-size:14px; }
+    .tax-count { font-size:11px; }
+    .tax-drawer { width:100%; }
+    .tax-drawer-header,.tax-drawer-body { padding:22px; }
+    .tax-drawer-footer { padding:16px 22px; }
+}
+@media(prefers-reduced-motion:reduce) { .tax-switch,.tax-switch::before { transition:none; } }

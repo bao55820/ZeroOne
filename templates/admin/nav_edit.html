@@ -1,0 +1,22 @@
+{{define "nav_edit.html"}}
+{{ template "header.html" dict "title" "编辑顶部导航" "active" "nav_list" }}
+<div class="page-header"><div class="page-header-title"><p>更新顶部导航的名称、排序与展示状态。</p></div><div class="page-header-actions"><a href="/admin/nav/list" class="btn btn-secondary">返回列表</a></div></div>
+<div class="card">
+    <form id="navForm">
+        <input type="hidden" name="id" value="{{.nav.ID}}">
+        <div class="form-group"><label class="form-label">导航名称 <span class="text-danger">*</span></label><input type="text" name="name" class="form-control" value="{{.nav.Name}}" required></div>
+        <div class="form-group"><label class="form-label">排序权重</label><input type="number" name="sort" class="form-control" value="{{.nav.Sort}}"></div>
+        <div class="form-group"><div class="custom-control custom-checkbox"><input type="checkbox" class="custom-control-input" id="showInNav" name="show" value="true" {{if .nav.Show}}checked{{end}}><label class="custom-control-label" for="showInNav">在前台顶部导航栏展示</label></div></div>
+        <div class="pt-3 border-top d-flex justify-content-end"><button type="button" onclick="submitNav()" class="btn btn-primary">保存修改</button></div>
+    </form>
+</div>
+{{ template "footer.html" . }}
+<script>
+function submitNav() {
+    const id = '{{.nav.ID}}';
+    const formData = new FormData(document.getElementById('navForm'));
+    if(!document.getElementById('showInNav').checked) formData.set('show', 'false');
+    AdminCommon.request('/admin/api/nav/' + id, 'PUT', formData).then(res => { if(res.code === 200) Swal.fire('成功', '导航已更新', 'success').then(() => location.href = '/admin/nav/list'); else Swal.fire('失败', res.msg || '更新失败', 'error'); });
+}
+</script>
+{{end}}

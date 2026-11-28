@@ -1,0 +1,33 @@
+{{define "default/profile_top.html"}}
+{{$contacts := false}}
+{{range .profileContacts}}{{if ne .Type "custom"}}{{$contacts = true}}{{end}}{{end}}
+<section class="profile-top" aria-label="联系方式与站点动态">
+    <div class="profile-top-links">
+        {{if $contacts}}
+        <div class="profile-top-group">
+            <h2>联系我</h2>
+            <nav class="profile-contacts" aria-label="联系方式">
+                {{range .profileContacts}}{{if ne .Type "custom"}}
+                {{if and (not .URL) (ne .Type "wechat")}}
+                <span class="profile-contact-text" data-platform="{{.Type}}">{{template "default/contact_icon.html" .Type}}<span>{{.Name}}</span></span>
+                {{else}}
+                <a class="profile-contact-icon" data-contact-type="{{.Type}}" data-contact-name="{{.Name}}" data-tooltip="{{.Name}}" aria-label="{{.Name}}"
+                   {{if eq .Type "email"}}href="mailto:{{.URL}}" data-email="{{.URL}}"
+                   {{else if eq .Type "wechat"}}href="{{.QRCode}}" data-qr-code="{{.QRCode}}" target="_blank" rel="noopener noreferrer"
+                   {{else}}href="{{.URL}}" target="_blank" rel="noopener noreferrer"{{end}}>
+                    {{template "default/contact_icon.html" .Type}}
+                </a>
+                {{end}}
+                {{end}}{{end}}
+            </nav>
+        </div>
+        {{end}}
+    </div>
+    <div class="profile-site-meta">
+        <p title="自 {{.siteVisitsStarted}} 起统计成功打开的前台页面；重复访问计入次数">
+            <span>累计访问</span><span><strong id="profile-visit-count">{{if .SiteVisitCount}}{{.SiteVisitCount}}{{else}}0{{end}}</strong> 次</span>
+        </p>
+        {{if .profileUpdatedDate}}<p><span>最近更新</span><time datetime="{{.profileUpdatedTime}}">{{.profileUpdatedDate}}</time></p>{{end}}
+    </div>
+</section>
+{{end}}

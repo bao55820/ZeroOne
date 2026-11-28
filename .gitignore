@@ -1,0 +1,30 @@
+# Disposable local output
+/temp/
+/tmp/
+.DS_Store
+/logs/
+/app.log
+/app.pid
+/output/
+/bin/
+/.screenshots/
+/.trae/
+/.trae-html-share-packages/
+/.uploads/
+/tools/package/
+/tools/*.tgz
+
+# Deployment secrets and persistent private configuration
+/.app_keys
+/.app_keys.*
+/.jwt_secret
+/.admin_init_password
+/.service.env
+/.service.env.*
+/.runtime.json
+/.runtime.json.*
+/config/config.yaml
+/.env
+/.env.*
+/upload/
+/backups/

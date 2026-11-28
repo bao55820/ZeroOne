@@ -1,0 +1,26 @@
+{{define "default/article_preview.html"}}
+{{$article := .article}}
+{{if .compact}}
+<article class="home-recent-post home-recent-row">
+    <time class="home-recent-date">{{.date}}</time>
+    <span class="home-row-separator" aria-hidden="true">｜</span>
+    <h2><a class="post-title" href="/post/{{if $article.Slug}}{{$article.Slug}}{{else}}{{$article.ID}}{{end}}" title="{{$article.Title}}">{{$article.Title}}</a></h2>
+    {{if $article.Desc}}<span class="home-row-separator" aria-hidden="true">｜</span><p class="home-recent-summary" title="{{$article.Desc}}">{{$article.Desc}}</p>{{end}}
+    <span class="home-row-separator" aria-hidden="true">｜</span>
+    <a class="home-read-more" href="/post/{{if $article.Slug}}{{$article.Slug}}{{else}}{{$article.ID}}{{end}}" aria-label="阅读更多：{{$article.Title}}">阅读更多 <span aria-hidden="true">→</span></a>
+</article>
+{{else}}
+<article class="home-recent-post">
+    <div class="home-recent-meta">
+        <time>{{.date}}</time>
+        {{if and $article.Category (not $article.Category.Hidden)}}<a href="/column/{{pathEscape $article.Category.Name}}">{{$article.Category.Name}}</a>{{end}}
+        {{if .showReadCount}}<span class="js-read-count">{{$article.ReadCount}} 次阅读</span>{{end}}
+    </div>
+    <h2><a class="post-title" href="/post/{{if $article.Slug}}{{$article.Slug}}{{else}}{{$article.ID}}{{end}}">{{$article.Title}}</a></h2>
+    <div class="article-preview-excerpt">
+        {{if $article.Desc}}<p class="home-recent-summary">{{$article.Desc}}</p>{{end}}
+        <a class="home-read-more" href="/post/{{if $article.Slug}}{{$article.Slug}}{{else}}{{$article.ID}}{{end}}" aria-label="阅读更多：{{$article.Title}}">阅读更多 <span aria-hidden="true">→</span></a>
+    </div>
+</article>
+{{end}}
+{{end}}

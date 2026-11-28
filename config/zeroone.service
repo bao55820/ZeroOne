@@ -1,0 +1,27 @@
+[Unit]
+Description=ZeroOne (零一手记)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+# 沿用旧站的 Linux 运行账号，复用已有文件权限。全新部署可改为已创建的专用账号。
+User=gin-blog
+WorkingDirectory=/opt/zeroone
+ExecStart=/bin/bash /opt/zeroone/start.sh run
+Environment=GIN_MODE=release
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=25
+KillSignal=SIGTERM
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=zeroone
+
+[Install]
+WantedBy=multi-user.target

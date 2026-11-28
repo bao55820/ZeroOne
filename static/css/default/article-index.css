@@ -1,0 +1,112 @@
+/* Keep index navigation usable independently of cached page styles. */
+.site-header.header .nav .article-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 0;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--text-muted);
+    cursor: pointer;
+    list-style: none;
+}
+.site-header.header .article-menu-toggle::-webkit-details-marker { display: none; }
+.site-header.header .nav .article-navigation.is-active .article-menu-toggle,
+.site-header.header .nav .article-categories[open] .article-menu-toggle {
+    border-bottom-color: var(--primary);
+    background: transparent;
+    color: var(--text-main);
+}
+.journal-home:not(.is-reading) .site-header.header .nav .article-menu-toggle { color: #fff; }
+.site-header.header .nav .article-menu-toggle .nav-caret { color: inherit; }
+.site-header.header .article-navigation .nav-dropdown-menu {
+    top: 100%;
+    width: 220px;
+    min-width: 0;
+    max-width: calc(100vw - 40px);
+    max-height: min(480px, 60vh);
+    padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.site-header.header .article-categories:not([open]) > .nav-dropdown-menu { display: none; }
+.site-header.header .article-categories[open] > .nav-dropdown-menu {
+    display: block;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+}
+.site-header.header .nav .article-navigation .article-index-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--dropdown-text);
+    font-size: 14px;
+    font-weight: 400;
+    white-space: normal;
+}
+.site-header.header .nav .article-navigation .article-index-link:hover,
+.site-header.header .nav .article-navigation .article-index-link.active {
+    color: var(--dropdown-hover-text);
+    background: var(--dropdown-hover-bg);
+}
+.site-header.header .article-index-link svg {
+    display: block;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+}
+.site-header.header .article-menu-toggle:focus-visible,
+.site-header.header .article-index-link:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+}
+.journal-cards .home-directory-page {
+    max-width: var(--home-content-width, 1120px);
+    margin: var(--page-content-top, 36px) auto 64px;
+    padding: 0 24px;
+}
+.journal-cards .home-directory-page > .reading-heading { margin: 24px 0 12px; }
+.journal-cards .home-directory-page .reading-heading h1 { margin: 0; font-size: 28px; }
+.home-directory-page .directory-description { color: var(--text-muted); font-size: 14px; margin: 12px 0 24px; }
+.home-directory-page .category-directory {
+    padding: 24px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.home-directory-page .directory-group + .directory-group { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border); }
+.home-directory-page .directory-group-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.home-directory-page .directory-group-heading h2 { margin: 0; font-size: 20px; font-weight: 600; }
+.home-directory-page .directory-group-heading a { color: var(--text-main); }
+.home-directory-page .directory-group-heading small { margin-left: 8px; color: var(--text-muted); font-size: 13px; font-weight: 400; }
+.home-directory-page .directory-group-heading > a { font-size: 13px; color: var(--text-muted); }
+.home-directory-page .directory-columns { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.home-directory-page .directory-columns > span { font-size: 13px; color: var(--text-muted); }
+.home-directory-page .directory-columns a { display: inline-flex; align-items: center; gap: 12px; padding: 8px 14px; min-height: 44px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-main); font-size: 14px; }
+.home-directory-page .directory-columns small { color: var(--text-muted); font-size: 12px; }
+.home-directory-page .directory-columns a:hover { border-color: var(--primary); color: var(--primary); }
+html body .site-header.header .article-navigation .nav-dropdown-menu { left:auto; right:0; }
+@media (max-width: 900px) {
+    .site-header.header .nav .article-menu-toggle { font-size: 13px; }
+    .journal-cards .home-directory-page { padding: 0 20px; }
+    .home-directory-page .category-directory { padding: 20px; }
+}
+@media (max-width: 600px) {
+    html body .site-header.header .nav { position:relative; }
+    html body .site-header.header .article-navigation,
+    html body .site-header.header .article-categories { position:static; }
+}

@@ -1,0 +1,114 @@
+{{define "runtime_settings.html"}}
+<style>
+.runtime-page { width: 100%; margin: 8px 0 24px; }
+.runtime-page [hidden] { display: none !important; }
+.runtime-settings { width: 100%; }
+.runtime-card { width: 100%; max-width: 864px; min-width: 0; padding: 32px; margin: 0; border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, .025); }
+.runtime-card .setting-panel { max-width: 680px; }
+.runtime-overview { margin-bottom: 24px; }
+.runtime-settings .setting-heading { display: flex; align-items: center; gap: 6px; margin-bottom: 20px; }
+.runtime-settings h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.runtime-settings .setting-mail-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.runtime-settings .setting-mail-heading .setting-heading { margin: 0; }
+.runtime-settings .setting-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+.runtime-settings .setting-field { min-width: 0; margin: 0; }
+.runtime-settings .setting-field-wide { grid-column: 1 / -1; }
+.runtime-settings .form-label { margin-bottom: 6px; }
+.runtime-settings .form-control { height: 40px; min-height: 40px; padding: 8px 12px; font: inherit; font-size: 14px; }
+.runtime-settings .setting-password-label { display: flex; justify-content: space-between; gap: 6px; }
+.runtime-settings .setting-password-state { font-size: 11px; color: var(--text-muted); font-weight: 400; }
+.runtime-settings .setting-action-bar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 24px; padding-top: 16px; border-top: 1px solid #f5f6f8; }
+.runtime-settings fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.runtime-summary { padding: 14px 16px; margin: 0; background: var(--bg-table-head, #f8fafc); border-radius: 8px; font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; }
+.runtime-summary p { margin: 0; }
+.runtime-summary dl { display: grid; grid-template-columns: 92px minmax(0, 1fr); margin: 8px 0 0; gap: 4px 12px; }
+.runtime-summary dt { color: var(--text-muted); font-weight: 400; }
+.runtime-summary dd { margin: 0; }
+.runtime-note { color: var(--text-secondary); font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; }
+.runtime-message { font-size: 13px; line-height: 1.7; margin-top: 16px; overflow-wrap: anywhere; }
+.runtime-message[data-success="true"] { color: #15803d; }
+.runtime-message[data-success="false"] { color: #b91c1c; }
+.runtime-settings #nginxPreview { height: 280px; min-height: 160px; resize: vertical; font-family: monospace; font-size: 12px; white-space: pre; overflow: auto; }
+.runtime-settings button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.runtime-test-state { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 999px; background: #f3f4f6; color: #6b7280; font-size: 12px; white-space: nowrap; }
+.runtime-state-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.runtime-test-state[data-state="success"] { color: #15803d; background: #f0fdf4; }
+.runtime-test-state[data-state="error"] { color: #b91c1c; background: #fef2f2; }
+.runtime-test-state[data-state="testing"] { color: #92400e; background: #fffbeb; }
+@media (max-width: 768px) { .runtime-card { padding: 24px; } }
+@media (max-width: 640px) {
+    .runtime-card { padding: 20px; }
+    .runtime-settings .setting-field-grid { grid-template-columns: minmax(0, 1fr); }
+    .runtime-settings .setting-field-wide { grid-column: auto; }
+    .runtime-settings .setting-mail-heading { flex-wrap: wrap; }
+}
+</style>
+<div class="runtime-settings">
+    <div class="setting-tabs" role="tablist" aria-label="运行环境组件">
+        <button type="button" class="setting-tab" role="tab" id="setting-tab-mysql" aria-controls="runtime-panel-mysql" aria-selected="true" tabindex="0" data-setting-tab="mysql">MySQL 连接</button>
+        <button type="button" class="setting-tab" role="tab" id="setting-tab-nginx" aria-controls="runtime-panel-nginx" aria-selected="false" tabindex="-1" data-setting-tab="nginx">Nginx 站点配置</button>
+    </div>
+    <p id="runtimeLoadError" class="runtime-message" role="status" data-success="false" hidden></p>
+    <div class="card runtime-card">
+    <section id="runtime-panel-mysql" class="setting-panel" role="tabpanel" aria-labelledby="setting-tab-mysql" tabindex="0">
+    <div class="runtime-overview">
+    <div class="setting-mail-heading">
+        <div class="setting-heading"><h2>运行状态</h2>
+            {{template "field_help.html" dict "label" "运行状态" "text" "显示应用和当前数据库连接状态。MySQL 与 Nginx 由部署人员安装维护；此页面不执行系统服务命令。"}}
+        </div>
+        <button id="runtimeRefresh" class="btn btn-secondary" type="button">刷新</button>
+    </div>
+    <div class="runtime-summary" aria-live="polite">
+        <p id="runtimeState" role="status">正在读取运行状态…</p>
+        <dl>
+            <dt>当前连接</dt><dd id="runtimeActive">—</dd>
+            <dt>配置来源</dt><dd id="runtimeSource">—</dd>
+            <dt>保存路径</dt><dd id="runtimePath">—</dd>
+            <dt>下次启动</dt><dd id="runtimeNext">—</dd>
+        </dl>
+    </div>
+    </div>
+    <div class="setting-mail-heading">
+    <div class="setting-heading"><h2>MySQL 连接</h2>
+        {{template "field_help.html" dict "label" "MySQL 连接" "text" "修改博客使用的连接配置，不修改 MySQL 服务端配置。密码留空保留已保存值。测试只检查连接；保存时会再次测试，重启后生效。后台配置优先于 config/config.yaml 和 MYSQL_* 环境变量。"}}
+    </div>
+    <span id="mysqlTestState" class="runtime-test-state" data-state="idle" role="status" aria-live="polite"><span class="runtime-state-dot" aria-hidden="true"></span><span id="mysqlTestStateText">待测试</span></span>
+    </div>
+    <form id="runtimeMySQLForm">
+        <fieldset id="runtimeMySQLFields" disabled>
+            <div class="setting-field-grid">
+                <div class="setting-field"><label for="runtimeHost" class="form-label">数据库主机</label><input id="runtimeHost" class="form-control" required maxlength="253" autocomplete="off"></div>
+                <div class="setting-field"><label for="runtimePort" class="form-label">端口</label><input id="runtimePort" class="form-control" type="number" required min="1" max="65535"></div>
+                <div class="setting-field"><label for="runtimeUser" class="form-label">用户名</label><input id="runtimeUser" class="form-control" required maxlength="128" autocomplete="off"></div>
+                <div class="setting-field"><label for="runtimeDBName" class="form-label">数据库名</label><input id="runtimeDBName" class="form-control" required maxlength="64" autocomplete="off"></div>
+                <div class="setting-field"><label for="runtimePassword" class="form-label setting-password-label">数据库密码<span id="runtimePasswordHint" class="setting-password-state"></span></label><input id="runtimePassword" class="form-control" type="password" autocomplete="new-password" maxlength="4096" placeholder="留空保留已保存密码"></div>
+                <div class="setting-field"><label for="runtimeCurrentPassword" class="form-label">当前登录密码</label><input id="runtimeCurrentPassword" class="form-control" type="password" required autocomplete="current-password"></div>
+            </div>
+            <p class="runtime-note">切换数据库不会迁移文章、管理员或邮件配置。请先完成数据迁移，并确认目标库中可以登录的管理员账号。</p>
+            <p id="runtimePending" class="runtime-note" role="status"></p>
+            <p id="runtimeMySQLMessage" class="runtime-message" role="status" aria-live="polite" hidden></p>
+            <div class="setting-action-bar"><button id="runtimeTest" class="btn btn-secondary" type="button">测试连接</button><button id="runtimeSave" class="btn btn-primary" type="submit">保存连接配置</button></div>
+        </fieldset>
+    </form>
+    </section>
+    <section id="runtime-panel-nginx" class="setting-panel" role="tabpanel" aria-labelledby="setting-tab-nginx" tabindex="0" hidden>
+        <div class="setting-heading"><h2>Nginx 站点配置</h2>
+            {{template "field_help.html" dict "label" "Nginx 站点配置" "text" "生成 HTTP 反向代理配置，所有资源经应用路由访问。应用端口应与实际启动 PORT 一致；请求体上限不改变应用自身的上传限制。HTTPS 证书和服务重新加载由部署人员配置。"}}
+        </div>
+        <form id="runtimeNginxForm">
+            <fieldset id="runtimeNginxFields" disabled>
+                <div class="setting-field-grid">
+                    <div class="setting-field setting-field-wide"><label for="nginxDomain" class="form-label">站点域名 / IPv4</label><input id="nginxDomain" class="form-control" required maxlength="253" placeholder="blog.example.com" autocomplete="off"></div>
+                    <div class="setting-field"><label for="nginxPort" class="form-label">应用端口</label><input id="nginxPort" class="form-control" type="number" required min="1" max="65535"></div>
+                    <div class="setting-field"><label for="nginxUploadMB" class="form-label">请求体上限（MB）</label><input id="nginxUploadMB" class="form-control" type="number" required min="1" max="1024"></div>
+                </div>
+                <p class="runtime-note">建议安装到 /etc/nginx/conf.d/zeroone.conf，执行 nginx -t 通过后重新加载。生成后可下载，部署状态需在服务器确认。</p>
+                <p id="runtimeNginxMessage" class="runtime-message" role="status" aria-live="polite" hidden></p>
+                <div class="setting-action-bar"><button id="nginxDownload" class="btn btn-secondary" type="button" disabled>下载配置</button><button id="nginxGenerate" class="btn btn-primary" type="submit">生成配置</button></div>
+                <div id="nginxPreviewWrap" class="setting-field" style="margin-top:20px;" hidden><label for="nginxPreview" class="form-label">配置预览</label><textarea id="nginxPreview" class="form-control" readonly spellcheck="false"></textarea></div>
+            </fieldset>
+        </form>
+    </section>
+    </div>
+</div>
+{{end}}

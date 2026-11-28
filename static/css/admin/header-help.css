@@ -1,0 +1,7 @@
+/* Explanations beside admin page titles. */
+.tax-help { position:relative; margin-left:12px; flex-shrink:0; color:#738093; font-size:14px; }
+.tax-help summary { display:flex; align-items:center; justify-content:center; list-style:none; border:1px solid #d4dbe4; border-radius:50%; width:24px; height:24px; cursor:pointer; }
+.tax-help summary::-webkit-details-marker { display:none; }
+.tax-help summary:focus-visible { outline:2px solid #3779cd; outline-offset:3px; }
+.tax-help p { position:absolute; top:34px; left:0; width:280px; max-width:calc(100vw - 32px); margin:0; padding:16px; z-index:5; background:#fff; border:1px solid #e1e6ec; border-radius:10px; box-shadow:0 8px 24px #15243b15; color:#596579; line-height:1.7; }
+@media(max-width:760px) { .tax-help p { left:-72px; } }

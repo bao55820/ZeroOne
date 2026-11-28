@@ -1,0 +1,47 @@
+{{define "default/nav.html"}}
+<header class="header site-header">
+    <div class="container">
+        <a href="/" class="blog-logo" aria-label="{{.SiteName}}">
+            <span class="blog-logo-content">
+                <span class="blog-logo-text">{{.SiteName}}</span>
+            </span>
+        </a>
+
+        <nav class="nav" aria-label="站点导航">
+            <a href="/" class="nav-link {{if eq .active "home"}}active{{end}}" {{if eq .active "home"}}aria-current="page"{{end}}>首页</a>
+
+            {{$quickActive := or (eq .active "articles") (eq .active "categories") (eq .active "tags") .activeNav .activeColumn}}
+            <a href="/topics" class="nav-link {{if $quickActive}}active{{end}}" {{if $quickActive}}aria-current="page"{{end}}>快速导航</a>
+            <a href="/archive" class="nav-link {{if eq .active "archive"}}active{{end}}" {{if eq .active "archive"}}aria-current="page"{{end}}>历史归档</a>
+
+            <a href="/about" class="nav-link {{if eq .active "about"}}active{{end}}" {{if eq .active "about"}}aria-current="page"{{end}}>关于</a>
+
+            <button type="button" onclick="toggleTheme()" id="theme-btn" aria-label="切换黑夜模式" aria-pressed="false" title="切换黑夜模式">
+                <svg id="theme-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path class="theme-moon" d="M20.5 13.2A8.5 8.5 0 0 1 10.8 3.5a8.5 8.5 0 1 0 9.7 9.7Z"/>
+                    <g class="theme-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g>
+                </svg>
+            </button>
+        </nav>
+    </div>
+</header>
+
+<script>
+    function toggleTheme() {
+        const html = document.documentElement;
+        const isDark = html.classList.toggle("dark-mode");
+        try { localStorage.setItem("frontend_theme", isDark ? "dark" : "paper"); } catch (error) {}
+        syncThemeButton();
+    }
+    function syncThemeButton() {
+        const isDark = document.documentElement.classList.contains("dark-mode");
+        const button = document.getElementById("theme-btn");
+        button.setAttribute("aria-pressed", isDark ? "true" : "false");
+        const label = isDark ? "切换纸张模式" : "切换黑夜模式";
+        button.setAttribute("aria-label", label);
+        button.setAttribute("title", label);
+    }
+
+    document.addEventListener("DOMContentLoaded", syncThemeButton);
+</script>
+{{end}}

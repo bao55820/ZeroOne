@@ -1,0 +1,64 @@
+{{define "default/head_meta.html"}}
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/site-shell.css"}}?v=20261126-neutral-night">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/article-index.css"}}?v=20261125-aligned">
+    <script>
+        (function() {
+            var saved = null;
+            try { saved = localStorage.getItem('frontend_theme'); } catch (e) {}
+            // 首次访问使用统一浅色主题，保留已保存的深色偏好。
+            document.documentElement.classList.toggle('dark-mode', saved === 'dark');
+        })();
+    </script>
+
+    <meta name="description" content="{{if .settingExt.MetaDescription}}{{.settingExt.MetaDescription}}{{else}}{{.SiteName}}{{end}}">
+    <meta name="keywords" content="{{.settingExt.MetaKeywords}}">
+    <link rel="icon" type="image/x-icon" href="{{.FaviconURL}}">
+    <link rel="shortcut icon" href="{{.FaviconURL}}">
+    <style>
+        .js-hidden { display: none !important; }
+        .blog-logo-content { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; }
+        .blog-logo-text { display: inline-block; color: inherit; font-weight: 700; line-height: 1.2; }
+    </style>
+    <script>
+        (function() {
+            var normalized = {
+                meta_description: {{.settingExt.MetaDescription}},
+                meta_keywords: {{.settingExt.MetaKeywords}},
+                favicon_url: {{.FaviconURL}},
+                analytics_code: {{.settingExt.AnalyticsCode}},
+                page_size: {{.settingExt.PageSize}},
+                show_read_count: {{if .settingExt.ShowReadCount}}true{{else}}false{{end}},
+                visible_about_content: {{.visibleAboutContent}}
+            };
+
+
+            window.BlogSettingExt = {
+                getConfig: function() { return normalized; },
+                getVisibleAboutContent: function() { return normalized.visible_about_content || ""; },
+                applyReadCountVisibility: function(root) {
+                    var canShow = normalized.show_read_count;
+                    Array.from((root || document).querySelectorAll(".js-read-count")).forEach(function(node) {
+                        node.classList.toggle("js-hidden", !canShow);
+                    });
+                    Array.from((root || document).querySelectorAll("[data-read-stats-wrapper]")).forEach(function(wrapper) {
+                        var shouldShow = !!wrapper.querySelector(".js-read-count:not(.js-hidden)");
+                        wrapper.classList.toggle("js-hidden", !shouldShow);
+                    });
+                }
+            };
+
+
+            document.addEventListener("DOMContentLoaded", function() {
+                window.BlogSettingExt.applyReadCountVisibility(document);
+                var aboutSummary = document.getElementById("about-summary-text");
+                if (aboutSummary) {
+                    var raw = window.BlogSettingExt.getVisibleAboutContent();
+                    if (raw) {
+                        aboutSummary.textContent = String(raw).trim();
+                    }
+                }
+            });
+        })();
+    </script>
+    {{if .analyticsCode}}{{.analyticsCode}}{{end}}
+{{end}}

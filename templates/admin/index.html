@@ -1,0 +1,170 @@
+{{define "index.html"}}
+{{ template "header.html" dict "title" "仪表盘" "active" "dashboard" }}
+
+<style>
+.dashboard-quick-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--text-secondary);font-size:14px}.dashboard-quick-row strong{color:var(--text-main);font-weight:800}.dashboard-quick-row a,.dashboard-quick-row button{border:0;background:transparent;padding:0;color:var(--primary);font-weight:700;cursor:pointer}.dashboard-quick-row a:hover,.dashboard-quick-row button:hover{color:var(--primary-hover);text-decoration:none}.dashboard-quick-sep{color:var(--border-input)}.dashboard-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:18px}.dashboard-kpi{position:relative;overflow:hidden;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;box-shadow:0 10px 24px rgba(15,23,42,.06);transition:transform .2s ease,box-shadow .2s ease}.dashboard-kpi:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(15,23,42,.09)}.dashboard-kpi::after{content:"";position:absolute;right:-28px;top:-28px;width:92px;height:92px;border-radius:999px;background:var(--primary-light);opacity:.8}.dashboard-kpi-top{position:relative;z-index:1;display:flex;align-items:center;gap:14px;margin-bottom:12px}.dashboard-kpi-icon{width:42px;height:42px;flex-shrink:0;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--primary-light),#fff);font-size:20px}.dashboard-kpi-value{font-size:34px;font-weight:800;line-height:1;color:var(--text-main);letter-spacing:-.03em}.dashboard-kpi-label{position:relative;z-index:1;margin-top:0;color:var(--text-secondary);font-size:14px;font-weight:700}.dashboard-kpi-desc{position:relative;z-index:1;margin-top:6px;color:var(--text-muted);font-size:12px}.dashboard-card{width:100%;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);padding:24px}.memo-card{margin:0}.memo-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.memo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px;margin-top:20px}.memo-note{position:relative;height:170px;padding:20px 52px 20px 20px;border:1px solid rgba(15,23,42,.08);border-radius:16px;box-shadow:0 10px 22px rgba(15,23,42,.07);transition:transform .2s ease,box-shadow .2s ease}.memo-note:hover{transform:translateY(-2px);box-shadow:0 14px 28px rgba(15,23,42,.1)}.memo-content{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;word-break:break-word;color:var(--text-main);font-size:15px;line-height:1.65}.memo-time{position:absolute;left:20px;bottom:16px;color:var(--text-muted);font-size:12px}.memo-tools{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:6px;opacity:0;transition:opacity .2s ease}.memo-note:hover .memo-tools{opacity:1}.memo-icon-btn{width:28px;height:28px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--text-secondary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s ease}.memo-icon-btn:hover{background:var(--primary-light);color:var(--primary-hover);border-color:#bfdbfe}.memo-icon-btn.danger:hover{background:#fef2f2;color:var(--danger);border-color:#fecaca}.memo-popconfirm{display:none;position:absolute;right:44px;top:8px;z-index:5;width:210px;padding:12px;border:1px solid var(--border);border-radius:12px;background:#fff;box-shadow:var(--shadow-dropdown)}.memo-popconfirm.active{display:block}.memo-popconfirm::after{content:"";position:absolute;right:-6px;top:16px;width:10px;height:10px;background:#fff;border-right:1px solid var(--border);border-top:1px solid var(--border);transform:rotate(45deg)}.memo-popconfirm-title{font-size:13px;font-weight:700;color:var(--text-main);margin-bottom:10px}.memo-popconfirm-actions{display:flex;justify-content:flex-end;gap:8px}.memo-popconfirm-actions button{min-height:28px;padding:0 10px;border-radius:8px;font-size:12px}.memo-empty{grid-column:1/-1;height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px dashed var(--border);border-radius:16px;background:#fbfdff;color:var(--text-muted);gap:8px}.skeleton{display:inline-block;min-width:62px;height:34px;border-radius:10px;background:linear-gradient(90deg,#eef2f7,#f8fafc,#eef2f7);background-size:200% 100%;animation:dashboard-shimmer 1.2s infinite}@keyframes dashboard-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}@media (max-width:1100px){.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:640px){.dashboard-kpis{grid-template-columns:1fr}.dashboard-kpi-value{font-size:30px}.memo-grid{grid-template-columns:1fr}}
+.dashboard-workspace{max-width:1200px;width:100%}
+.dashboard-quick-row{gap:10px}
+.dashboard-quick-row strong{font-size:13px;font-weight:500;margin-right:4px}
+.dashboard-quick-row a,.dashboard-quick-row button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);color:var(--text-secondary);font:inherit;font-weight:500;text-decoration:none;transition:background .2s,border-color .2s,color .2s}
+.dashboard-quick-row a:hover,.dashboard-quick-row button:hover{background:var(--primary-light);border-color:#bfdbfe;color:var(--primary-hover)}
+.dashboard-quick-row a:focus-visible,.dashboard-quick-row button:focus-visible,.memo-create:focus-visible,.memo-icon-btn:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.dashboard-kpis{margin-bottom:32px}
+.dashboard-kpi{padding:20px;box-shadow:var(--shadow-card);transition:none}
+.dashboard-kpi:hover{transform:none;box-shadow:var(--shadow-card)}
+.dashboard-kpi::after{display:none}
+.dashboard-kpi-top{display:block;min-height:34px;margin-bottom:10px}
+.dashboard-kpi-value{font-size:30px;font-weight:700}
+.dashboard-kpi-label{font-size:13px;font-weight:500}
+.memo-card{padding:0;background:transparent;border:0;box-shadow:none}
+.memo-header .section-header{padding:0;margin:0;border:0}
+.memo-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:16px}
+.memo-note{height:180px;border-radius:12px;box-shadow:var(--shadow-card)}
+.memo-note:hover{transform:none;box-shadow:var(--shadow-card)}
+.memo-note:focus-within .memo-tools{opacity:1}
+.memo-icon-btn{width:32px;height:32px}
+.memo-time{color:var(--text-secondary)}
+.memo-create{min-width:0;height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;border:1px dashed var(--border-input);border-radius:12px;background:transparent;color:var(--text-secondary);font:inherit;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.memo-create:hover{background:var(--primary-light);border-color:var(--primary);color:var(--primary-hover)}
+.memo-create-plus{font-size:28px;line-height:1;font-weight:400}
+.memo-create strong{font-size:14px;font-weight:500}
+.memo-create small{font-size:12px}
+.memo-empty{grid-column:auto;height:180px;background:transparent;border-radius:12px}
+@media (hover:none){.memo-tools{opacity:1}}
+@media (max-width:640px){.memo-grid{grid-template-columns:1fr}.dashboard-kpi-value{font-size:28px}}
+/* 便签 Modal */
+.memo-modal-overlay{position:fixed;inset:0;z-index:1040;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center}
+.memo-modal-box{width:min(520px,calc(100vw - 32px));background:#fff;border-radius:18px;box-shadow:0 24px 64px rgba(15,23,42,.22);overflow:hidden;display:flex;flex-direction:column}
+.memo-modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:#1e2130;color:#f1f5f9;font-size:1rem;font-weight:700;letter-spacing:.01em}
+.memo-modal-close{border:none;background:rgba(255,255,255,.08);color:#94a3b8;width:32px;height:32px;border-radius:9px;font-size:1.3rem;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .15s}
+.memo-modal-close:hover{background:rgba(255,255,255,.18);color:#fff}
+.memo-modal-body{padding:20px 20px 12px}
+.memo-modal-textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:130px;padding:12px 14px;border:1.5px solid #dbe4f0;border-radius:12px;font-size:14px;line-height:1.7;color:#1e293b;background:#f8faff;outline:none;transition:border-color .2s,box-shadow .2s;font-family:inherit}
+.memo-modal-textarea:focus{border-color:var(--primary,#6366f1);box-shadow:0 0 0 3px rgba(99,102,241,.12);background:#fff}
+.memo-modal-err{margin-top:8px;font-size:13px;color:#ef4444;padding:7px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px}
+.memo-modal-footer{display:flex;justify-content:flex-end;gap:10px;padding:12px 20px 18px}
+</style>
+
+<div class="dashboard-workspace">
+<div class="page-header">
+    <div class="page-header-title">
+        <div class="dashboard-quick-row">
+            <strong>快捷入口</strong>
+            <a href="/admin/post/new">写文章</a>
+            <button id="dashboardNewMemoBtn" type="button">新建便签</button>
+            <a href="/admin/post/list?status=draft">草稿</a>
+            <a href="/admin/system/basic">系统设置</a>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-kpis">
+    <div class="dashboard-kpi"><div class="dashboard-kpi-top"><div class="dashboard-kpi-value" data-stat="total_articles"><span class="skeleton"></span></div></div><div class="dashboard-kpi-label">已发布文章</div><div class="dashboard-kpi-desc">当前已上线内容总数</div></div>
+    <div class="dashboard-kpi"><div class="dashboard-kpi-top"><div class="dashboard-kpi-value" data-stat="total_views"><span class="skeleton"></span></div></div><div class="dashboard-kpi-label">全站阅读量</div><div class="dashboard-kpi-desc">所有文章阅读累计</div></div>
+    <div class="dashboard-kpi"><div class="dashboard-kpi-top"><div class="dashboard-kpi-value" data-stat="draft_articles"><span class="skeleton"></span></div></div><div class="dashboard-kpi-label">草稿箱</div><div class="dashboard-kpi-desc">尚未发布的文章</div></div>
+    <div class="dashboard-kpi"><div class="dashboard-kpi-top"><div class="dashboard-kpi-value" data-stat="total_columns"><span class="skeleton"></span></div></div><div class="dashboard-kpi-label">专栏数量</div><div class="dashboard-kpi-desc">已创建的内容专栏</div></div>
+</div>
+
+<div class="dashboard-card memo-card">
+    <div class="memo-header">
+        <div class="section-header">
+            <h3>便签</h3>
+            <p>随手记录灵感、待办和代码片段。</p>
+        </div>
+    </div>
+    <div id="memoList" class="memo-grid">
+        <div class="memo-empty"><strong>正在加载便签...</strong><span>请稍候</span></div>
+    </div>
+</div>
+</div>
+
+<script>
+(function(){
+    const statEls=document.querySelectorAll('[data-stat]');
+    const formatNumber=(value)=>Number(value||0).toLocaleString('zh-CN');
+    const Toast=Swal.mixin({toast:true,position:'top',showConfirmButton:false,timer:3000,timerProgressBar:true});
+    const notify=(type,msg)=>Toast.fire({icon:type,title:msg});
+    fetch('/admin/api/dashboard/stats').then(r=>{if(!r.ok)throw new Error('统计加载失败');return r.json();}).then(data=>{statEls.forEach(el=>{el.textContent=typeof data[el.dataset.stat]==='number'?formatNumber(data[el.dataset.stat]):'--';});}).catch(()=>{statEls.forEach(el=>{el.textContent='--';});});
+
+    const memoApi='/api/v1/admin/memos';
+    const memoCreateBtn=document.getElementById('dashboardNewMemoBtn');
+    const memoList=document.getElementById('memoList');
+    const memoColors=['#fefce8','#f0fdf4','#eff6ff','#fdf2f8','#f8fafc'];
+    function formatMemoTime(raw){if(!raw)return '刚刚';const d=new Date(raw);if(Number.isNaN(d.getTime()))return raw;return d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});}
+    function closePopconfirms(){document.querySelectorAll('.memo-popconfirm.active').forEach(el=>el.classList.remove('active'));}
+    const memoCreateTile='<button type="button" class="memo-create" data-action="create-memo"><span class="memo-create-plus" aria-hidden="true">+</span><strong>新建便签</strong><small>记录下一条灵感</small></button>';
+    function loadMemos(){fetch(memoApi).then(r=>{if(!r.ok)throw new Error('便签加载失败');return r.json();}).then(res=>{if(res.code!==200)throw new Error(res.msg||'便签加载失败');const list=Array.isArray(res.data)?res.data:[];memoList.innerHTML=list.map(item=>{const bg=memoColors[Number(item.id||0)%memoColors.length];return '<div class="memo-note" data-id="'+item.id+'" style="background:'+bg+'"><div class="memo-content">'+escapeHtml(item.content||'')+'</div><div class="memo-time">'+escapeHtml(formatMemoTime(item.created_at))+'</div><div class="memo-tools"><button class="memo-icon-btn" data-action="edit" title="编辑"><i class="fas fa-edit"></i></button><button class="memo-icon-btn danger" data-action="show-delete" title="删除"><i class="fas fa-trash"></i></button></div><div class="memo-popconfirm"><div class="memo-popconfirm-title">确定删除这条灵感吗？</div><div class="memo-popconfirm-actions"><button class="btn btn-secondary btn-sm" data-action="cancel-delete">取消</button><button class="btn btn-danger btn-sm" data-action="confirm-delete">确定</button></div></div></div>';}).join('')+memoCreateTile;}).catch(()=>{memoList.innerHTML='<div class="memo-empty"><strong>便签加载失败</strong><span>请稍后刷新重试</span></div>'+memoCreateTile;});}
+    function openMemoModal(defaultValue,id){
+        // 复用或创建 Modal DOM
+        var modal=document.getElementById('memoNativeModal');
+        if(!modal){
+            modal=document.createElement('div');
+            modal.id='memoNativeModal';
+            modal.innerHTML=
+                '<div class="memo-modal-overlay" id="memoModalOverlay">'+
+                    '<div class="memo-modal-box">'+
+                        '<div class="memo-modal-header">'+
+                            '<span id="memoModalTitle">新建便签</span>'+
+                            '<button class="memo-modal-close" id="memoModalClose" title="关闭">&times;</button>'+
+                        '</div>'+
+                        '<div class="memo-modal-body">'+
+                            '<textarea id="memoModalInput" class="memo-modal-textarea" placeholder="记录一闪而过的灵感、待办或代码片段..." rows="6"></textarea>'+
+                            '<div id="memoModalErr" class="memo-modal-err" style="display:none;"></div>'+
+                        '</div>'+
+                        '<div class="memo-modal-footer">'+
+                            '<button class="btn btn-secondary btn-sm" id="memoModalCancel">取消</button>'+
+                            '<button class="btn btn-primary btn-sm" id="memoModalConfirm">保存</button>'+
+                        '</div>'+
+                    '</div>'+
+                '</div>';
+            document.body.appendChild(modal);
+            // 关闭事件
+            document.getElementById('memoModalClose').addEventListener('click', closeMemoModal);
+            document.getElementById('memoModalCancel').addEventListener('click', closeMemoModal);
+            document.getElementById('memoModalOverlay').addEventListener('click', function(e){if(e.target===this)closeMemoModal();});
+            document.addEventListener('keydown', function(e){if(e.key==='Escape')closeMemoModal();});
+        }
+        // 填充
+        document.getElementById('memoModalTitle').textContent = id ? '编辑便签' : '新建便签';
+        document.getElementById('memoModalConfirm').textContent = id ? '更新' : '保存';
+        document.getElementById('memoModalInput').value = defaultValue || '';
+        document.getElementById('memoModalErr').style.display = 'none';
+        document.getElementById('memoModalOverlay').style.display = 'flex';
+        setTimeout(function(){document.getElementById('memoModalInput').focus();}, 60);
+        // 保存按钮（移除旧监听，重新绑）
+        var confirmBtn = document.getElementById('memoModalConfirm');
+        var newBtn = confirmBtn.cloneNode(true);
+        confirmBtn.parentNode.replaceChild(newBtn, confirmBtn);
+        newBtn.addEventListener('click', function(){
+            var content = (document.getElementById('memoModalInput').value||'').trim();
+            var errEl = document.getElementById('memoModalErr');
+            if(!content){errEl.textContent='请输入便签内容';errEl.style.display='block';return;}
+            errEl.style.display='none';
+            newBtn.disabled=true; newBtn.textContent='保存中…';
+            fetch(id ? memoApi+'/'+id : memoApi, {
+                method: id ? 'PUT' : 'POST',
+                headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({content})
+            }).then(r=>r.json()).then(res=>{
+                if(res.code!==200){throw new Error(res.msg||'操作失败');}
+                closeMemoModal();
+                notify('success', id ? '更新成功' : '保存成功');
+                loadMemos();
+            }).catch(function(err){
+                errEl.textContent = err.message||'操作失败，请稍后重试';
+                errEl.style.display='block';
+                newBtn.disabled=false; newBtn.textContent = id ? '更新' : '保存';
+            });
+        });
+    }
+    function closeMemoModal(){var o=document.getElementById('memoModalOverlay');if(o)o.style.display='none';}
+    if(memoCreateBtn){memoCreateBtn.addEventListener('click',()=>openMemoModal('',null));}
+    memoList.addEventListener('click',e=>{const btn=e.target.closest('[data-action]');if(!btn)return;const action=btn.dataset.action;if(action==='create-memo'){closePopconfirms();openMemoModal('',null);return;}const item=btn.closest('.memo-note');const id=item&&item.dataset.id;if(!id)return;if(action==='show-delete'){e.stopPropagation();const pop=item.querySelector('.memo-popconfirm');const willOpen=!pop.classList.contains('active');closePopconfirms();if(willOpen)pop.classList.add('active');return;}if(action==='cancel-delete'){e.stopPropagation();closePopconfirms();return;}if(action==='confirm-delete'){e.stopPropagation();btn.disabled=true;fetch(memoApi+'/'+id,{method:'DELETE'}).then(r=>r.json()).then(res=>{if(res.code===200){notify('success','删除成功');loadMemos();}else{notify('error',res.msg||'删除失败');}}).catch(()=>notify('error','删除失败，请稍后重试')).finally(()=>{btn.disabled=false;});return;}if(action==='edit'){openMemoModal(item.querySelector('.memo-content').textContent,id);}});
+    document.addEventListener('click',e=>{if(!e.target.closest('.memo-note'))closePopconfirms();});
+    loadMemos();
+    function escapeHtml(str){return String(str).replace(/[&<>"]/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[s]));}
+})();
+</script>
+
+{{ template "footer.html" . }}
+{{end}}
