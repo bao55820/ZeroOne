@@ -52,14 +52,15 @@ fi
 RELEASE_DATE="$(date +%Y-%m-%d)"
 PACKAGE_DATE="${RELEASE_DATE//-/}"
 PACKAGE_NAME="${APP_NAME}-v${VERSION}-${PACKAGE_DATE}-${TARGET_OS}-${TARGET_ARCH}"
-PACKAGE_DIR="${OUTPUT_DIR}/${PACKAGE_NAME}"
+RELEASE_DIR="${APP_NAME}_v${VERSION}"
+PACKAGE_DIR="${OUTPUT_DIR}/${RELEASE_DIR}"
 ARCHIVE_PATH="${OUTPUT_DIR}/${PACKAGE_NAME}.tar.gz"
 if [ -e "${PACKAGE_DIR}" ] || [ -e "${ARCHIVE_PATH}" ]; then
   echo "该版本输出已存在：${PACKAGE_NAME}，请使用新版本号或先移走旧输出。"
   exit 1
 fi
 
-for resource in static templates config/config.example.yaml "config/${APP_NAME}.service" start.sh readme.md LICENSE SECURITY.md; do
+for resource in static templates config/config.example.yaml "config/${APP_NAME}.service" "config/${APP_NAME}.logrotate.example" start.sh upgrade.sh readme.md LICENSE SECURITY.md; do
   if [ ! -e "${SCRIPT_DIR}/${resource}" ]; then
     echo "缺少发布文件：${resource}"
     exit 1
@@ -69,16 +70,17 @@ done
 mkdir -p "${OUTPUT_DIR}" "${SCRIPT_DIR}/temp/build"
 WORK_DIR="$(mktemp -d "${SCRIPT_DIR}/temp/build/package.XXXXXX")"
 trap 'rm -rf "${WORK_DIR}"' EXIT
-STAGING_DIR="${WORK_DIR}/${PACKAGE_NAME}"
+STAGING_DIR="${WORK_DIR}/${RELEASE_DIR}"
 mkdir -p "${STAGING_DIR}/bin" "${STAGING_DIR}/upload/images" \
   "${STAGING_DIR}/logs" "${STAGING_DIR}/backups"
 
 echo "正在编译 ${TARGET_OS}/${TARGET_ARCH}，版本 v${VERSION}，发布日期 ${RELEASE_DATE} ..."
+BUILD_INFO="-X main.releaseVersion=v${VERSION} -X main.releaseDate=${RELEASE_DATE}"
 if [ "${BUILD_TARGET}" = "2" ]; then
   CGO_ENABLED=0 GOOS="${TARGET_OS}" GOARCH="${TARGET_ARCH}" \
-    go build -trimpath -o "${STAGING_DIR}/bin/${APP_NAME}" .
+    go build -trimpath -ldflags "${BUILD_INFO}" -o "${STAGING_DIR}/bin/${APP_NAME}" .
 else
-  go build -trimpath -o "${STAGING_DIR}/bin/${APP_NAME}" .
+  go build -trimpath -ldflags "${BUILD_INFO}" -o "${STAGING_DIR}/bin/${APP_NAME}" .
 fi
 
 cp -R "${SCRIPT_DIR}/static" "${STAGING_DIR}/"
@@ -86,23 +88,23 @@ mkdir -p "${STAGING_DIR}/config"
 cp "${SCRIPT_DIR}/config/config.example.yaml" "${STAGING_DIR}/config/"
 cp "${STAGING_DIR}/config/config.example.yaml" "${STAGING_DIR}/config/config.yaml"
 cp "${SCRIPT_DIR}/config/${APP_NAME}.service" "${STAGING_DIR}/config/"
+cp "${SCRIPT_DIR}/config/${APP_NAME}.logrotate.example" "${STAGING_DIR}/config/"
 mkdir -p "${STAGING_DIR}/templates"
 for group in admin default; do
   cp -R "${SCRIPT_DIR}/templates/${group}" "${STAGING_DIR}/templates/"
 done
-cp "${SCRIPT_DIR}/start.sh" "${STAGING_DIR}/"
+cp "${SCRIPT_DIR}/start.sh" "${SCRIPT_DIR}/upgrade.sh" "${STAGING_DIR}/"
 cp "${SCRIPT_DIR}/LICENSE" "${SCRIPT_DIR}/SECURITY.md" "${STAGING_DIR}/"
 awk -v version="${VERSION}" 'NR == 1 { $0 = "# 零一手记 · ZeroOne v" version } { print }' \
   "${SCRIPT_DIR}/readme.md" > "${STAGING_DIR}/readme.md"
-chmod 755 "${STAGING_DIR}/bin/${APP_NAME}" \
-  "${STAGING_DIR}/start.sh"
+chmod 755 "${STAGING_DIR}/bin/${APP_NAME}" "${STAGING_DIR}/start.sh" "${STAGING_DIR}/upgrade.sh"
 printf 'version=v%s\nrelease_date=%s\nplatform=%s/%s\n' \
   "${VERSION}" "${RELEASE_DATE}" "${TARGET_OS}" "${TARGET_ARCH}" \
   > "${STAGING_DIR}/VERSION"
 
 echo "正在生成发布压缩包 ..."
-COPYFILE_DISABLE=1 tar --exclude='.DS_Store' --exclude='._*' \
-  -czf "${WORK_DIR}/${PACKAGE_NAME}.tar.gz" -C "${WORK_DIR}" "${PACKAGE_NAME}"
+COPYFILE_DISABLE=1 tar --exclude='.DS_Store' --exclude='._*' --exclude='home-welcome.jpg' \
+  -czf "${WORK_DIR}/${PACKAGE_NAME}.tar.gz" -C "${WORK_DIR}" "${RELEASE_DIR}"
 mv "${STAGING_DIR}" "${PACKAGE_DIR}"
 mv "${WORK_DIR}/${PACKAGE_NAME}.tar.gz" "${ARCHIVE_PATH}"
 

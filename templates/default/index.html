@@ -11,7 +11,7 @@
     {{ template "default/head_meta.html" . }}
     <link rel="stylesheet" href="{{assetPath "/static/css/default/style.css"}}?v=20261101-sticky">
     <link rel="stylesheet" href="{{assetPath "/static/css/default/pagination.css"}}?v=20261126-soft-selection">
-    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{assetPath "/static/vendor/fontawesome-free-6.4.0/css/all.min.css"}}">
     <style>
         .sub-tags-box { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
         .sub-tag-btn.active { border-color: var(--primary); background: var(--dropdown-hover-bg); color: var(--primary-hover); font-weight: 500; }
@@ -27,7 +27,7 @@
         .empty-state { padding: 40px 0; color: var(--text-muted); }
         .site-search input { min-width: 0; min-height: 44px; }
         .site-search button { min-width: 56px; min-height: 44px; flex-shrink: 0; white-space: nowrap; }
-        .notice-text { font-size: .94rem; color: var(--text-muted); line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .notice-text { font-size: .94rem; color: var(--text-muted); line-height: 1.9; overflow-wrap: anywhere; }
         .minimal-home { min-height: 100vh; display: flex; flex-direction: column; }
         .minimal-home > .home-container { width: 100%; max-width: var(--home-content-width); flex: 1; }
         .minimal-home .main-wrapper { display: block; margin: var(--page-content-top) 0 var(--page-content-bottom); overflow: visible; }
@@ -146,7 +146,7 @@
                     </div>
                     <a class="home-archive-link" href="/archive"><div><strong>查看全部文章</strong><small>{{.total}} 篇文章 · 按时间浏览</small></div><span aria-hidden="true">&rarr;</span></a>
                 </section>
-                {{if .visibleAboutContent}}<details class="list-notice"><summary>站点公告</summary><div id="about-summary-text" class="notice-text">{{.visibleAboutContent}}</div></details>{{end}}
+                {{if .announcementHTML}}<details class="list-notice"><summary>站点公告</summary><div class="notice-text announcement-content">{{.announcementHTML}}</div></details>{{end}}
                 {{else}}
                     <nav class="list-breadcrumb" aria-label="当前位置">
                         <a href="/">首页</a><span aria-hidden="true">/</span>
@@ -189,7 +189,7 @@
                     {{ if gt .totalPages 1 }}
                     {{template "default/pagination.html" dict "label" "文章分页" "page" .page "totalPages" .totalPages "pages" .pageNumbers "urls" .readingPageURLs "total" .total}}
                     {{ end }}
-                    {{if .visibleAboutContent}}<details class="list-notice"><summary>站点公告</summary><div id="about-summary-text" class="notice-text">{{.visibleAboutContent}}</div></details>{{end}}
+                    {{if .announcementHTML}}<details class="list-notice"><summary>站点公告</summary><div class="notice-text announcement-content">{{.announcementHTML}}</div></details>{{end}}
                 {{end}}
             </main>
         </div>

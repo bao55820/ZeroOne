@@ -86,7 +86,7 @@ func TestHomeCardsRenderWithoutPaginationMetadata(t *testing.T) {
 	data := presentationData("技术", false)
 	delete(data, "totalPages")
 	data["homeColumns"], data["homeTags"] = []model.Category{}, []model.Tag{}
-	data["visibleAboutContent"] = "公告"
+	data["announcementHTML"] = renderAnnouncement("**更新**\n\n1. 发布新版本\n2. [查看说明](https://example.com)\n\n<!-- BLOG_EXT_SETTINGS_START -->\n{\"page_size\":10}\n<!-- BLOG_EXT_SETTINGS_END -->")
 	doc := renderPublicPage(t, publicTemplates(t), "default/home.html", data)
 	sections := 0
 	visitElements(doc, func(n *html.Node) {
@@ -108,6 +108,35 @@ func TestHomeCardsRenderWithoutPaginationMetadata(t *testing.T) {
 	})
 	if sections != 3 {
 		t.Fatalf("only %d sidebar cards rendered", sections)
+	}
+	for _, selector := range []string{"strong", "ol", "a"} {
+		found := false
+		visitElements(doc, func(n *html.Node) {
+			if n.Data != selector {
+				return
+			}
+			for p := n.Parent; p != nil; p = p.Parent {
+				for _, a := range p.Attr {
+					if a.Key == "class" && a.Val == "announcement-content" {
+						found = true
+					}
+				}
+			}
+		})
+		if !found {
+			t.Errorf("announcement missing %s", selector)
+		}
+	}
+}
+
+func TestAnnouncementPreservesPlainTextAndHidesSettings(t *testing.T) {
+	settings := "<!-- BLOG_EXT_SETTINGS_START -->\n{\"page_size\":10}\n<!-- BLOG_EXT_SETTINGS_END -->"
+	if got := renderAnnouncement(settings); got != "" {
+		t.Fatalf("settings-only announcement must be hidden, got %q", got)
+	}
+	got := string(renderAnnouncement("第一行\n第二行\n\n" + settings))
+	if !strings.Contains(got, "第一行<br") || !strings.Contains(got, "第二行") || strings.Contains(got, "page_size") {
+		t.Fatalf("legacy announcement rendering was not preserved: %q", got)
 	}
 }
 

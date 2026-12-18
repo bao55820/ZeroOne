@@ -41,10 +41,10 @@
         {{else}}<p class="author-intro">内容整理中。</p>{{end}}
         </div>
     </section>
-    {{if .visibleAboutContent}}
+    {{if .announcementHTML}}
     <section class="home-notice">
         <h2 class="sidebar-heading"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 10v4h4l10 4V6l-10 4H4zm4 4 1 6h3l-1-5m10-5v4"/></svg>公告</h2>
-        <p>{{.visibleAboutContent}}</p>
+        <div class="announcement-content">{{.announcementHTML}}</div>
     </section>
     {{end}}
 </aside>
@@ -67,5 +67,5 @@
     <p id="profile-contact-status" class="profile-dialog-hint" role="status" aria-live="polite"></p>
 </dialog>
 <script src="{{assetPath "/static/js/default/reading-sidebar.js"}}?v=20261126-window-pin" defer></script>
-<script src="{{assetPath "/static/js/default/profile-contact.js"}}?v=20261126-bookmark-auto-icon" defer></script>
+<script src="{{assetPath "/static/js/default/profile-contact.js"}}?v=20261128-article-reads" defer></script>
 {{end}}

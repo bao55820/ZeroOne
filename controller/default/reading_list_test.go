@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"zeroone/db"
@@ -415,7 +416,7 @@ func TestUnifiedTagEntriesKeepExactScopeAndSharedFilters(t *testing.T) {
 		{"/tags?id=1", []string{"2", "1"}},
 		{"/tags?id=2", []string{"46"}},
 		{"/tags?id=5", []string{"46", "3"}},
-		{column + "?tag_id=1&tag_id=6&tag_id=1", []string{"3", "2", "1"}},
+		{column + "?tag_id=1&tag_id=6", []string{"3", "2", "1"}},
 		{column + "?tag_id=5", []string{"3"}},
 		{"/nav/" + url.PathEscape("技术") + "?tag_id=1&tag_id=2", []string{"46", "2", "1"}},
 	} {
@@ -501,5 +502,50 @@ func TestUnifiedTagEntriesKeepExactScopeAndSharedFilters(t *testing.T) {
 	})
 	if directoryLinks != 4 {
 		t.Fatalf("unexpected canonical tag links: %d", directoryLinks)
+	}
+}
+
+func TestReadingTagCrawlerControls(t *testing.T) {
+	homeTestDB(t)
+	if err := db.DB.Exec("INSERT INTO tags (id, name, category_id) VALUES (6, '并发', 1)").Error; err != nil {
+		t.Fatal(err)
+	}
+	r := gin.New()
+	r.SetHTMLTemplate(publicTemplates(t))
+	r.GET("/column/:name", (&HomeController{}).Column)
+	base := "/column/" + url.PathEscape("Go + C++")
+	request := func(query string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest("GET", base+query, nil))
+		return w
+	}
+	w := request("?tag_id=6&tag_id=01&tag_id=6&limit=9&page=2")
+	if w.Code != http.StatusPermanentRedirect || w.Header().Get("Location") != base+"?limit=9&page=2&tag_id=1&tag_id=6" {
+		t.Fatalf("unexpected canonical redirect: %d %q", w.Code, w.Header().Get("Location"))
+	}
+	for _, tc := range []struct {
+		query, robots string
+	}{
+		{"", ""},
+		{"?tag_id=1", ""},
+		{"?tag_id=1&tag_id=6", "noindex"},
+	} {
+		w = request(tc.query)
+		if w.Code != http.StatusOK || w.Header().Get("X-Robots-Tag") != tc.robots {
+			t.Fatalf("%s: status=%d robots=%q", tc.query, w.Code, w.Header().Get("X-Robots-Tag"))
+		}
+		if tc.query == "?tag_id=1" && !strings.Contains(w.Body.String(), "tag_id=1&amp;tag_id=6\" rel=\"nofollow\"") {
+			t.Fatal("link to the multi-tag combination is missing nofollow")
+		}
+	}
+	values := url.Values{}
+	for id := 1; id <= 13; id++ {
+		values.Add("tag_id", strconv.Itoa(id))
+	}
+	if w = request("?" + values.Encode()); w.Code != http.StatusBadRequest {
+		t.Fatalf("over-limit filter returned %d", w.Code)
+	}
+	if w = request("?tag_id=1" + strings.Repeat("&tag_id=1", 32)); w.Code != http.StatusBadRequest {
+		t.Fatalf("over-limit repeated parameters returned %d", w.Code)
 	}
 }

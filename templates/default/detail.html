@@ -9,9 +9,9 @@
     <link rel="stylesheet" href="{{assetPath "/static/css/default/style.css"}}?v=20261101-sticky">
     <link rel="stylesheet" href="{{assetPath "/static/css/default/home.css"}}">
     <link rel="stylesheet" href="{{assetPath "/static/css/default/home-motion.css"}}?v=20261127-clean-covers">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css/github-markdown.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.11.1/styles/github.min.css">
-    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{assetPath "/static/vendor/github-markdown-css-5.8.1/github-markdown.css"}}">
+    <link rel="stylesheet" href="{{assetPath "/static/vendor/highlight.js-11.11.1/styles/github.min.css"}}">
+    <link rel="stylesheet" href="{{assetPath "/static/vendor/fontawesome-free-6.4.0/css/all.min.css"}}">
     <link rel="stylesheet" href="{{assetPath "/static/css/default/minimal-pages.css"}}?v=20261102-breadcrumb">
     <link rel="stylesheet" href="{{assetPath "/static/css/default/reading-sidebar.css"}}?v=20261127-clean-covers">
     <link rel="stylesheet" href="{{assetPath "/static/css/default/article-detail.css"}}?v=20261126-reading-actions">
@@ -20,6 +20,7 @@
     {{ template "default/nav.html" dict "setting" .setting "active" "" "categories" .categories "navMenu" .navMenu "SiteName" .SiteName }}
     <div class="container detail-page">
         <header class="article-hero" data-background="{{.setting.AboutHeroPreset}}" aria-labelledby="article-title">
+            <div class="hero-landscape" aria-hidden="true"><span></span><span></span><span></span></div>
             <div class="article-hero-copy">
                 <nav class="page-breadcrumb" aria-label="当前位置">
                     <a href="/">首页</a>
@@ -85,9 +86,7 @@
     {{ template "default/footer.html" dict "setting" .setting "quietBackground" true }}
     <script src="{{assetPath "/static/js/default/common.js"}}?v=20260715"></script>
     <script src="{{assetPath "/static/js/default/article-reading.js"}}?v=20261126-reading-actions" defer></script>
-    <script async src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js"
-            onload="if (window.DefaultCommon) window.DefaultCommon.safeHighlight();"
-            onerror="if (!this.dataset.fallbackLoaded) { this.dataset.fallbackLoaded = '1'; this.src = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js'; }"></script>
+    <script defer src="{{assetPath "/static/vendor/highlight.js-11.11.1/highlight.min.js"}}"></script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             if (window.DefaultCommon) window.DefaultCommon.safeHighlight();

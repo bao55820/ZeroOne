@@ -3,6 +3,7 @@ package util
 import (
 	"bytes"
 	"encoding/base64"
+	"errors"
 	"os"
 	"path/filepath"
 	"sync"
@@ -112,7 +113,7 @@ func TestConcurrentFirstBootPublishesOneKey(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
 		wg.Add(1)
-		go func() { defer wg.Done(); k, err := loadAppKeys(root); results <- k; errs <- err }()
+		go func() { defer wg.Done(); k, err := loadAppKeys(root, nil); results <- k; errs <- err }()
 	}
 	wg.Wait()
 	close(results)
@@ -130,6 +131,24 @@ func TestConcurrentFirstBootPublishesOneKey(t *testing.T) {
 		if first != k.JWT {
 			t.Fatal("concurrent starters got different keys")
 		}
+	}
+}
+
+func TestExistingCredentialGuardDoesNotGenerateMissingKeys(t *testing.T) {
+	t.Setenv("JWT_SECRET", "")
+	t.Setenv("MAIL_CONFIG_KEY", "")
+	root := t.TempDir()
+	block := errors.New("restore the original key")
+	guard := func() error { return block }
+	if err := InitAppKeys(root, guard); !errors.Is(err, block) {
+		t.Fatalf("expected the missing-key error, got %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, AppKeysFile)); !os.IsNotExist(err) {
+		t.Fatalf("unexpected key file after the guard rejected generation: %v", err)
+	}
+	t.Setenv("MAIL_CONFIG_KEY", "previous-mail-key")
+	if err := InitAppKeys(root, guard); err != nil || string(MailKey()) != "previous-mail-key" {
+		t.Fatalf("legacy mail key was not preserved: %v", err)
 	}
 }
 

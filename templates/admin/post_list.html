@@ -1,7 +1,7 @@
 {{define "post_list.html"}}
 {{ template "header.html" dict "title" "文章管理" "active" "post_list" }}
 <link rel="stylesheet" href="{{assetPath "/static/css/admin/content-tabs.css"}}?v=20261127-red-blue">
-<link rel="stylesheet" href="{{assetPath "/static/css/admin/post-list.css"}}?v=20261127-green-switches">
+<link rel="stylesheet" href="{{assetPath "/static/css/admin/post-list.css"}}?v=20261204-home-pins">
 
 <style>
 .post-list-card [hidden] { display:none !important; }
@@ -43,6 +43,7 @@
             <form class="form-inline toolbar-form" action="/admin/post/list" method="get" id="searchForm">
                 <input type="hidden" name="status" id="filterStatus" value="{{.statusFilter}}">
                 <a href="/admin/post/new" class="btn btn-primary"><i class="fas fa-pen-nib"></i> 写文章</a>
+                <button type="button" class="btn btn-secondary" id="openHomePins" aria-haspopup="dialog" aria-controls="homePinsDialog">管理首页置顶</button>
                 <button type="button" id="batchManageToggle" class="btn btn-secondary" aria-expanded="false" aria-controls="batchBar" onclick="toggleBatchManagement()" {{if not .articles}}disabled{{end}}>批量管理</button>
                 <select name="classification_id" id="filterNav" class="form-control" style="width:auto;" onchange="onFilterNavChange()">
                     <option value="0">全部分类</option>
@@ -159,7 +160,18 @@
     {{end}}
 </div>
 
+<dialog id="homePinsDialog" class="home-pins-dialog" aria-labelledby="homePinsTitle" aria-describedby="homePinsHelp">
+    <div class="home-pins-heading">
+        <h2 id="homePinsTitle">管理首页置顶</h2>
+        <button type="button" id="closeHomePins" class="btn btn-secondary btn-sm" autofocus>关闭</button>
+    </div>
+    <p id="homePinsHelp">列表顺序与首页一致。上移或下移后立即保存，刷新首页即可查看。</p>
+    <p id="homePinsStatus" role="status"></p>
+    <ol id="homePinsList" class="home-pins-list" aria-label="首页置顶顺序"></ol>
+    <button type="button" id="retryHomePins" class="btn btn-secondary btn-sm" hidden>重新加载</button>
+</dialog>
 {{ template "footer.html" . }}
+<script src="{{assetPath "/static/js/admin/home-pins.js"}}?v=20261204" defer></script>
 <script>
 async function setPostPinned(id, pinned, control) {
     if (control.dataset.saving === 'true') return;

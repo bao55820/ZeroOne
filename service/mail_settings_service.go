@@ -32,9 +32,10 @@ type MailSettingsInput struct {
 
 type MailSettingsView struct {
 	MailSettingsInput
-	HasPassword bool   `json:"has_password"`
-	Ready       bool   `json:"ready"`
-	Source      string `json:"source"`
+	HasPassword        bool   `json:"has_password"`
+	PasswordUnreadable bool   `json:"password_unreadable"`
+	Ready              bool   `json:"ready"`
+	Source             string `json:"source"`
 }
 
 const (
@@ -89,37 +90,30 @@ func decryptMailPassword(value string) (string, error) {
 	return "", ErrMailUnavailable
 }
 
-func (s *MailSettingsService) load() (*SMTPMailer, bool, string, error) {
+func (s *MailSettingsService) load() (*SMTPMailer, model.MailSetting, string, error) {
 	var setting model.MailSetting
 	err := s.db.First(&setting, 1).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		m := NewSMTPMailer()
-		return m, m.Ready(), "environment", nil
+		return m, model.MailSetting{Enabled: m.Ready()}, "environment", nil
 	}
 	if err != nil {
-		return nil, false, "database", err
+		return nil, setting, "database", err
 	}
 	password, err := decryptMailPassword(setting.PasswordEncrypted)
 	m := &SMTPMailer{host: setting.Host, port: setting.Port, username: setting.Username, password: password, from: setting.From, mode: setting.Mode}
-	return m, setting.Enabled && err == nil && m.Ready(), "database", err
+	return m, setting, "database", err
 }
 
 func (s *MailSettingsService) View() (MailSettingsView, error) {
-	m, ready, source, err := s.load()
+	m, stored, source, err := s.load()
 	if m == nil {
 		return MailSettingsView{}, err
 	}
 	// 密钥变更导致解密失败时，仍显示可编辑配置，允许重新输入授权码。
-	var stored model.MailSetting
-	enabled, hasPassword := ready, m.password != ""
-	if source == "database" {
-		if queryErr := s.db.First(&stored, 1).Error; queryErr != nil {
-			return MailSettingsView{}, queryErr
-		}
-		enabled, hasPassword = stored.Enabled, stored.PasswordEncrypted != ""
-	}
-	return MailSettingsView{MailSettingsInput: MailSettingsInput{Enabled: enabled, Host: m.host, Port: m.port, Username: m.username, From: m.from, Mode: m.mode},
-		HasPassword: hasPassword, Ready: ready, Source: source}, nil
+	return MailSettingsView{MailSettingsInput: MailSettingsInput{Enabled: stored.Enabled, Host: m.host, Port: m.port, Username: m.username, From: m.from, Mode: m.mode},
+		HasPassword: m.password != "", PasswordUnreadable: stored.PasswordEncrypted != "" && err != nil,
+		Ready: stored.Enabled && err == nil && m.Ready(), Source: source}, nil
 }
 
 func (s *MailSettingsService) Save(input MailSettingsInput) error {
@@ -146,13 +140,13 @@ func (s *MailSettingsService) prepare(input MailSettingsInput) (*SMTPMailer, str
 	}
 	password := input.Password
 	ciphertext := previous.PasswordEncrypted
-	if password == "" && input.Enabled {
+	if password == "" {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			password = NewSMTPMailer().password
-		} else {
+		} else if input.Enabled {
 			password, err = decryptMailPassword(ciphertext)
 			if err != nil {
-				return nil, "", errors.New("授权码无法读取，请重新输入")
+				return nil, "", errors.New("无法解密已保存的授权码。请先恢复原应用密钥；无法恢复时再输入新授权码")
 			}
 		}
 	}
@@ -177,10 +171,13 @@ func (s *MailSettingsService) prepare(input MailSettingsInput) (*SMTPMailer, str
 }
 
 // 每次发送读取最新配置，保存后无需重启，数据库配置优先于环境变量。
-func (s *MailSettingsService) Ready() bool { _, ready, _, err := s.load(); return err == nil && ready }
+func (s *MailSettingsService) Ready() bool {
+	m, stored, _, err := s.load()
+	return err == nil && stored.Enabled && m.Ready()
+}
 func (s *MailSettingsService) SendCode(ctx context.Context, email, purpose, code string) error {
-	m, ready, _, err := s.load()
-	if err != nil || !ready {
+	m, stored, _, err := s.load()
+	if err != nil || !stored.Enabled || !m.Ready() {
 		return ErrMailUnavailable
 	}
 	return m.SendCode(ctx, email, purpose, code)
@@ -190,8 +187,8 @@ func (s *MailSettingsService) SendTest(ctx context.Context, email string) error 
 	if err != nil {
 		return err
 	}
-	m, ready, _, err := s.load()
-	if err != nil || !ready {
+	m, stored, _, err := s.load()
+	if err != nil || !stored.Enabled || !m.Ready() {
 		return ErrMailUnavailable
 	}
 	if err := m.SendTest(ctx, email); err != nil {

@@ -7,7 +7,7 @@
     <title>页面未找到 - {{.SiteName}}</title>
     {{ template "default/head_meta.html" . }}
     <link rel="stylesheet" href="{{assetPath "/static/css/default/style.css"}}?v=10.0">
-    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{assetPath "/static/vendor/fontawesome-free-6.4.0/css/all.min.css"}}">
     <style>
         .not-found-wrap { min-height: calc(100vh - 180px); display:flex; align-items:center; justify-content:center; padding:40px 20px 60px; }
         .not-found-card { max-width: 520px; width: 100%; background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow); padding: 40px 32px; text-align: center; }

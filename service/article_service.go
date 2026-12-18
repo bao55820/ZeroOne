@@ -101,7 +101,15 @@ func (s *ArticleService) assignSlug(tx *gorm.DB, article *model.Article) error {
 
 // CreateArticle 在同一个事务内创建文章、slug 和标签关联。
 func (s *ArticleService) CreateArticle(article *model.Article, tagNames []string) error {
-	return s.db.Transaction(func(tx *gorm.DB) error {
+	return homePinTransaction(s.db, func(tx *gorm.DB) error {
+		article.HomePinRank = 0
+		if article.Status == 1 && article.IsPinned {
+			rank, err := nextHomePinRank(tx)
+			if err != nil {
+				return err
+			}
+			article.HomePinRank = rank
+		}
 		if article.Author == "" {
 			article.Author = "管理员"
 		}
@@ -121,7 +129,27 @@ func (s *ArticleService) CreateArticle(article *model.Article, tagNames []string
 
 // UpdateArticle 在同一个事务内更新文章并替换标签关联。
 func (s *ArticleService) UpdateArticle(article *model.Article, tagNames []string) error {
-	return s.db.Transaction(func(tx *gorm.DB) error {
+	return homePinTransaction(s.db, func(tx *gorm.DB) error {
+		var previous model.Article
+		if err := tx.Select("id", "status", "is_pinned", "home_pin_rank").First(&previous, article.ID).Error; err != nil {
+			return err
+		}
+		// Publishing and withdrawing are separate operations. A stale edit
+		// must not undo either transition.
+		if previous.Status != article.Status {
+			return errors.New("文章发布状态已变化，请刷新后再编辑")
+		}
+		article.HomePinRank = 0
+		if article.Status == 1 && article.IsPinned {
+			article.HomePinRank = previous.HomePinRank
+			if !previous.IsPinned || article.HomePinRank == 0 {
+				rank, err := nextHomePinRank(tx)
+				if err != nil {
+					return err
+				}
+				article.HomePinRank = rank
+			}
+		}
 		// 计算 slug：用户手动填写优先，留空则按标题自动生成，并保证唯一
 		base := utils.SanitizeSlug(article.Slug)
 		if base == "" {
@@ -137,16 +165,17 @@ func (s *ArticleService) UpdateArticle(article *model.Article, tagNames []string
 		}
 		article.Slug = slug
 		if err := tx.Model(&model.Article{}).Where("id = ?", article.ID).Updates(map[string]interface{}{
-			"title":     article.Title,
-			"slug":      slug,
-			"desc":      article.Desc,
-			"content":   article.Content,
-			"img":       article.Img,
-			"is_pinned": article.IsPinned,
-			"cid":       article.Cid,
-			"status":    article.Status,
-			"author":    article.Author,
-			"weight":    article.Weight,
+			"title":         article.Title,
+			"slug":          slug,
+			"desc":          article.Desc,
+			"content":       article.Content,
+			"img":           article.Img,
+			"is_pinned":     article.IsPinned,
+			"home_pin_rank": article.HomePinRank,
+			"cid":           article.Cid,
+			"status":        article.Status,
+			"author":        article.Author,
+			"weight":        article.Weight,
 		}).Error; err != nil {
 			return err
 		}
@@ -185,9 +214,7 @@ func upsertArticleTags(tx *gorm.DB, articleID uint, cid int, names []string) err
 
 // DeleteArticle 软删除
 func (s *ArticleService) DeleteArticle(id uint) error {
-	return s.db.Transaction(func(tx *gorm.DB) error {
-		return tx.Where("id = ?", id).Delete(&model.Article{}).Error
-	})
+	return SoftDeleteArticles(s.db, []uint{id})
 }
 
 // IncrementView 文章访问量+1（兼容旧的阅读量展示，同时维护 view_count）

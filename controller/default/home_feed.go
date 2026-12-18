@@ -41,7 +41,7 @@ var homeSnapshots = struct {
 func homeOrderedIDs(database *gorm.DB) ([]uint, error) {
 	var ids []uint
 	err := database.Model(&model.Article{}).Where("status = ?", 1).
-		Order("is_pinned desc, CASE WHEN is_pinned THEN weight ELSE 0 END desc, COALESCE(published_at, created_at) desc, id desc").
+		Order(model.HomePinOrder).
 		Pluck("id", &ids).Error
 	return ids, err
 }

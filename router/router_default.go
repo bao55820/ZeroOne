@@ -3,7 +3,6 @@ package router
 import (
 	defaultCtrl "zeroone/controller/default"
 	"zeroone/db"
-	middleware "zeroone/middware"
 	"zeroone/service"
 
 	"github.com/gin-gonic/gin"
@@ -20,7 +19,6 @@ func DefaultRouter(r *gin.Engine) {
 	homeCtrl := defaultCtrl.NewHomeController(articleSvc)
 
 	defaultGroup := r.Group("/")
-	defaultGroup.Use(middleware.SiteVisit())
 	{
 		defaultGroup.GET("/", homeCtrl.Index)
 		defaultGroup.GET("/home/feed", homeCtrl.HomeFeed)

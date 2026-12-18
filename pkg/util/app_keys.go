@@ -24,7 +24,13 @@ var mailSecret []byte
 // InitJWTSecret loads persistent application keys. Legacy values are imported
 // only when the key file does not exist, never used to rotate an existing key.
 func InitJWTSecret(root string) error {
-	keys, err := loadAppKeys(root)
+	return InitAppKeys(root, nil)
+}
+
+// InitAppKeys checks canGenerate only when no persisted or legacy key is
+// available. Existing credentials must never silently receive a random key.
+func InitAppKeys(root string, canGenerate func() error) error {
+	keys, err := loadAppKeys(root, canGenerate)
 	if err != nil {
 		return err
 	}
@@ -50,7 +56,7 @@ func readAppKeys(path string) (appKeys, error) {
 	return keys, nil
 }
 
-func loadAppKeys(root string) (appKeys, error) {
+func loadAppKeys(root string, canGenerate func() error) (appKeys, error) {
 	path := filepath.Join(root, AppKeysFile)
 	keys, err := readAppKeys(path)
 	if err == nil || !errors.Is(err, os.ErrNotExist) {
@@ -59,6 +65,10 @@ func loadAppKeys(root string) (appKeys, error) {
 	legacy, err := legacyKeyConfig(root)
 	if err != nil {
 		return keys, err
+	}
+	keys.Mail = strings.TrimSpace(os.Getenv("MAIL_CONFIG_KEY"))
+	if keys.Mail == "" {
+		keys.Mail = legacy["MAIL_CONFIG_KEY"]
 	}
 	keys.JWT = strings.TrimSpace(os.Getenv("JWT_SECRET"))
 	if keys.JWT == "" {
@@ -72,15 +82,16 @@ func loadAppKeys(root string) (appKeys, error) {
 		keys.JWT = strings.TrimSpace(string(data))
 	}
 	if keys.JWT == "" {
+		if keys.Mail == "" && canGenerate != nil {
+			if err := canGenerate(); err != nil {
+				return keys, err
+			}
+		}
 		secret := make([]byte, 32)
 		if _, err := rand.Read(secret); err != nil {
 			return keys, err
 		}
 		keys.JWT = base64.StdEncoding.EncodeToString(secret)
-	}
-	keys.Mail = strings.TrimSpace(os.Getenv("MAIL_CONFIG_KEY"))
-	if keys.Mail == "" {
-		keys.Mail = legacy["MAIL_CONFIG_KEY"]
 	}
 	if keys.Mail == "" {
 		keys.Mail = keys.JWT

@@ -49,12 +49,9 @@ func (s *AdminService) Login(req model.LoginReq) (string, error) {
 		return "", errors.New("账号或密码错误")
 	}
 
-	logger.Operationf("后台登录尝试 username=%s", req.Username)
-
 	// 验证密码
 	err := bcrypt.CompareHashAndPassword([]byte(admin.PasswordHash), []byte(req.Password))
 	if err != nil || admin.Status != 1 {
-		logger.Operationf("后台登录失败 username=%s reason=invalid_credentials", req.Username)
 		return "", errors.New("账号或密码错误")
 	}
 
@@ -64,7 +61,6 @@ func (s *AdminService) Login(req model.LoginReq) (string, error) {
 		logger.Errorf("后台登录生成 token 失败 username=%s err=%v", req.Username, err)
 		return "", errors.New("生成令牌失败")
 	}
-	logger.Operationf("后台登录成功 username=%s", req.Username)
 	return token, nil
 }
 

@@ -22,7 +22,7 @@ func TestAdminRoutesKeepLoginProtectionWithoutActivation(t *testing.T) {
 			t.Fatalf("activation route still registered: %s", route.Path)
 		}
 	}
-	for _, path := range []string{"/admin/api/info", "/api/v1/admin/memos", "/admin/api/runtime/settings", "/admin/system/runtime", "/admin/tree", "/admin/classifications"} {
+	for _, path := range []string{"/admin/api/info", "/api/v1/admin/memos", "/admin/api/runtime/settings", "/admin/system/runtime", "/admin/tree", "/admin/classifications", "/admin/api/articles/home-pins"} {
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		if w.Code != 401 {
@@ -30,6 +30,11 @@ func TestAdminRoutesKeepLoginProtectionWithoutActivation(t *testing.T) {
 		}
 	}
 	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest("POST", "/admin/api/articles/home-pins/move", nil))
+	if w.Code != 401 {
+		t.Fatalf("home pin move: expected login rejection, got %d", w.Code)
+	}
+	w = httptest.NewRecorder()
 	r.ServeHTTP(w, httptest.NewRequest("GET", "/admin/api/runtime/missing", nil))
 	var response struct {
 		Code int `json:"code"`

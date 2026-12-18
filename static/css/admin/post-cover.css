@@ -1,0 +1,6 @@
+#coverPreview {
+    display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain;
+    background: var(--bg-page, #f1f5f9); border-radius: 6px; margin-bottom: 10px;
+}
+#coverPreview[hidden] { display: none; }
+.cover-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

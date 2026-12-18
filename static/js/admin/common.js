@@ -65,6 +65,15 @@ const AdminCommon = window.AdminCommon = {
 };
 window.AdminCommon = AdminCommon;
 
+document.getElementById('admin-about')?.addEventListener('click', () => {
+    const text = document.getElementById('admin-release-info').textContent.trim();
+    if (window.Swal) {
+        window.Swal.fire({ icon: 'info', title: '关于零一手记', text, confirmButtonText: '关闭' });
+    } else {
+        window.alert(text);
+    }
+});
+
 // Clear only this site's browser caches. Account state, editor drafts and
 // verification deadlines are not disposable cache data.
 (function () {

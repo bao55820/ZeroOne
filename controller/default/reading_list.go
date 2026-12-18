@@ -3,6 +3,7 @@ package _default
 import (
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"zeroone/db"
@@ -11,6 +12,9 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+const maxReadingTags = 12
+const maxReadingTagParams = 32
+
 // Articles is the unscoped entry for global tags. All taxonomy entries use
 // readingList for scope, filters, ordering, pagination and template data.
 func (h *HomeController) Articles(ctx *gin.Context) {
@@ -18,12 +22,43 @@ func (h *HomeController) Articles(ctx *gin.Context) {
 }
 
 func (h *HomeController) readingList(ctx *gin.Context, scope string) {
-	setting, _ := model.GetSetting()
-	data := buildDefaultTemplateData(setting)
+	params := ctx.Request.URL.Query()
+	rawIDs := params["tag_id"]
+	if len(rawIDs)+len(params["tag"]) > maxReadingTagParams {
+		rejectReadingTags(ctx)
+		return
+	}
+	names := readingTagNames(params["tag"])
+	ids := make([]uint, 0, len(rawIDs))
+	for _, raw := range rawIDs {
+		id, err := strconv.ParseUint(raw, 10, 32)
+		if err != nil || id == 0 {
+			RenderNotFound(ctx)
+			return
+		}
+		ids = append(ids, uint(id))
+	}
+	slices.Sort(ids)
+	ids = slices.Compact(ids)
+	if len(ids)+len(names) > maxReadingTags {
+		rejectReadingTags(ctx)
+		return
+	}
+	canonicalIDs := make([]string, 0, len(ids))
+	for _, id := range ids {
+		canonicalIDs = append(canonicalIDs, strconv.FormatUint(uint64(id), 10))
+	}
+	if !slices.Equal(rawIDs, canonicalIDs) {
+		params["tag_id"] = canonicalIDs
+		// Use an origin-relative redirect, without accepting a network-path reference.
+		path := "/" + strings.TrimLeft(ctx.Request.URL.EscapedPath(), "/")
+		ctx.Redirect(http.StatusPermanentRedirect, path+"?"+params.Encode())
+		return
+	}
 	base, navName, columnName, desc := "/articles", "", "", ""
 	var columns []model.Category
 	var scopeIDs []uint
-	query := db.DB.Model(&model.Article{}).Where("status = ?", 1)
+	query := db.DB.WithContext(ctx.Request.Context()).Model(&model.Article{}).Where("status = ?", 1)
 	switch scope {
 	case "column":
 		var column model.Category
@@ -77,12 +112,14 @@ func (h *HomeController) readingList(ctx *gin.Context, scope string) {
 		ctx.String(500, "标签加载失败，请稍后重试。")
 		return
 	}
-	params := ctx.Request.URL.Query()
 	params.Del("page")
 	params.Del("q")
-	names := readingTagNames(params["tag"])
 	params.Del("tag")
 	activeIDs := map[uint]bool{}
+	knownIDs := make(map[uint]bool, len(tags))
+	for _, tag := range tags {
+		knownIDs[tag.ID] = true
+	}
 	for _, name := range names {
 		found := false
 		for _, tag := range tags {
@@ -96,26 +133,13 @@ func (h *HomeController) readingList(ctx *gin.Context, scope string) {
 		}
 		params.Add("tag", name)
 	}
-	exact := len(params["tag_id"]) > 0
-	rawIDs := append([]string(nil), params["tag_id"]...)
-	params.Del("tag_id")
-	seenIDs := map[uint]bool{}
-	for _, raw := range rawIDs {
-		id, err := strconv.ParseUint(raw, 10, 32)
-		found := false
-		for _, tag := range tags {
-			if tag.ID == uint(id) {
-				found = true
-			}
-		}
-		if err != nil || !found {
+	exact := len(ids) > 0
+	for _, id := range ids {
+		if !knownIDs[id] {
 			RenderNotFound(ctx)
 			return
 		}
-		if !seenIDs[uint(id)] {
-			activeIDs[uint(id)], seenIDs[uint(id)] = true, true
-			params.Add("tag_id", strconv.FormatUint(id, 10))
-		}
+		activeIDs[id] = true
 	}
 	selectedIDs, selectedNames := []uint{}, []string{}
 	nameCounts := map[string]int{}
@@ -151,13 +175,33 @@ func (h *HomeController) readingList(ctx *gin.Context, scope string) {
 	page, _ := strconv.Atoi(ctx.DefaultQuery("page", "1"))
 	page = max(1, min(page, pages))
 	var articles []model.Article
-	if query.Preload("Category").Preload("Tags", "deleted_at IS NULL").
+	if query.Select("id", "title", "slug", "cid", "desc", "img", "read_count", "published_at", "created_at").
+		Preload("Category").Preload("Tags", "deleted_at IS NULL").
 		Order("weight desc, COALESCE(published_at, created_at) desc, id desc").
 		Offset((page-1)*limit).Limit(limit).Find(&articles).Error != nil {
 		ctx.String(500, "文章加载失败，请稍后重试。")
 		return
 	}
+	setting, _ := model.GetSetting()
+	data := buildDefaultTemplateData(setting)
 	links, clearURL := readingListTagURLs(base, params, names, selectedIDs, tags, exact)
+	noFollow := make(map[uint]bool, len(links))
+	for id, link := range links {
+		href, err := url.Parse(link)
+		if err != nil {
+			continue
+		}
+		q := href.Query()
+		count := len(q["tag_id"]) + len(q["tag"])
+		if count > maxReadingTags {
+			delete(links, id)
+		} else if count > 1 {
+			noFollow[id] = true
+		}
+	}
+	if len(ids)+len(names) > 1 {
+		ctx.Header("X-Robots-Tag", "noindex")
+	}
 	data["articles"], data["CreatedAtMap"] = articles, makeHomeArticleTimeMap(articles)
 	data["activeNav"], data["activeColumn"] = navName, columnName
 	data["activeCategory"] = navName
@@ -168,6 +212,7 @@ func (h *HomeController) readingList(ctx *gin.Context, scope string) {
 	data["activeTagNames"], data["activeTagIDs"] = selectedNames, activeIDs
 	data["columnTags"], data["tagNameCounts"] = tags, nameCounts
 	data["tagToggleURLs"], data["tagClearURL"] = links, clearURL
+	data["tagToggleNoFollow"], data["maxReadingTags"] = noFollow, maxReadingTags
 	data["navSubColumns"], data["columnGroupURL"] = columns, "/articles"
 	data["categoryColumns"] = columns
 	if navName != "" {
@@ -185,6 +230,10 @@ func (h *HomeController) readingList(ctx *gin.Context, scope string) {
 		return
 	}
 	ctx.HTML(http.StatusOK, "default/article_list.html", data)
+}
+
+func rejectReadingTags(ctx *gin.Context) {
+	ctx.String(http.StatusBadRequest, "筛选参数过多，最多可选择 %d 个标签。", maxReadingTags)
 }
 
 func readingListTagURLs(base string, params url.Values, names []string, ids []uint, tags []model.Tag, exact bool) (map[uint]string, string) {
@@ -212,18 +261,24 @@ func readingListTagURLs(base string, params url.Values, names []string, ids []ui
 		return base
 	}
 	clear := makeURL()
+	slices.Sort(ids)
 	for _, tag := range tags {
 		q.Del("tag_id")
 		selected := false
+		nextIDs := make([]uint, 0, len(ids)+1)
 		for _, id := range ids {
 			if id == tag.ID {
 				selected = true
 			} else {
-				q.Add("tag_id", strconv.FormatUint(uint64(id), 10))
+				nextIDs = append(nextIDs, id)
 			}
 		}
 		if !selected {
-			q.Add("tag_id", strconv.FormatUint(uint64(tag.ID), 10))
+			nextIDs = append(nextIDs, tag.ID)
+		}
+		slices.Sort(nextIDs)
+		for _, id := range nextIDs {
+			q.Add("tag_id", strconv.FormatUint(uint64(id), 10))
 		}
 		links[tag.ID] = makeURL()
 	}

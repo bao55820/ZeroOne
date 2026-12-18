@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"text/template/parse"
 	"time"
 	_default "zeroone/controller/default"
 	"zeroone/db"
@@ -23,9 +24,11 @@ import (
 	setting "zeroone/pkg/settings"
 	"zeroone/pkg/util"
 	"zeroone/router"
+	"zeroone/service"
 	"zeroone/utils"
 
 	"github.com/gin-gonic/gin"
+	mysqlDriver "github.com/go-sql-driver/mysql"
 	"gorm.io/gorm"
 )
 
@@ -36,6 +39,10 @@ const (
 
 var errAdminInitPasswordRequired = errors.New("管理员表为空：首次启动须设置非空 ADMIN_INIT_PASSWORD，或使用 ./start.sh 生成随机初始密码")
 
+// Release builds set these via build.sh. Unpackaged source builds remain dev.
+var releaseVersion = "dev"
+var releaseDate = ""
+
 func main() {
 	if len(os.Args) > 1 {
 		log.Fatal("程序不接受命令行参数，请直接启动；找回密码请使用绑定邮箱或数据库 SQL")
@@ -45,7 +52,9 @@ func main() {
 		logger.Fatalf("日志初始化失败: %v", err)
 	}
 
-	loadInit()
+	if err := setting.Init(); err != nil {
+		logger.Fatalf("配置加载失败: %v", err)
+	}
 
 	basePath := normalizeBasePath(setting.AppSetting.BasePath)
 	staticURLPrefix := joinURLPath(basePath, "/static")
@@ -63,7 +72,47 @@ func main() {
 		logger.Fatalf("TRUSTED_PROXIES 配置无效: %v", err)
 	}
 	r.Use(middleware.AccessLogger(), middleware.ErrorLogger(), middleware.OperationLogger(), gin.RecoveryWithWriter(gin.DefaultErrorWriter))
-	r.SetFuncMap(template.FuncMap{
+	pages, err := loadPageTemplates(rootDir, basePath)
+	if err != nil {
+		logger.Fatalf("页面模板加载失败: %v", err)
+	}
+	loadInit(rootDir)
+	r.SetHTMLTemplate(pages)
+	r.Static(staticURLPrefix, filepath.Join(rootDir, "static"))
+	r.Static(joinURLPath(basePath, "/upload"), filepath.Join(rootDir, "upload"))
+
+	router.DefaultRouter(r)
+	router.AdminRouter(r)
+
+	addr := "0.0.0.0:8081"
+	if p := os.Getenv("PORT"); p != "" {
+		addr = ":" + p
+	}
+
+	srv := &http.Server{Addr: addr, Handler: r}
+	go func() {
+		logger.Infof("启动成功，访问 http://127.0.0.1%s", addr)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Fatalf("服务启动失败: %v", err)
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(ctx); err != nil {
+		logger.Fatalf("服务优雅停机失败: %v", err)
+	}
+	log.Println("服务已安全退出")
+}
+
+func loadPageTemplates(rootDir, basePath string) (*template.Template, error) {
+	funcs := template.FuncMap{
+		"releaseVersion":       func() string { return releaseVersion },
+		"releaseDate":          func() string { return releaseDate },
 		"unescape":             func(s string) template.HTML { return template.HTML(s) },
 		"safeHTML":             func(s string) template.HTML { return template.HTML(s) },
 		"replace":              strings.ReplaceAll,
@@ -96,61 +145,105 @@ func main() {
 		},
 		"assetPath": func(resource string) string { return joinURLPath(basePath, resource) },
 		"pagePath":  func(resource string) string { return joinURLPath(basePath, resource) },
-	})
+	}
 
-	r.Static(staticURLPrefix, filepath.Join(rootDir, "static"))
-	r.Static(joinURLPath(basePath, "/upload"), filepath.Join(rootDir, "upload"))
 	// Only application templates are executable; design documents and generated
 	// verification pages must not join the runtime template namespace.
 	var templateFiles []string
 	for _, group := range []string{"admin", "default"} {
 		files, err := filepath.Glob(filepath.Join(rootDir, "templates", group, "*.html"))
-		if err != nil || len(files) == 0 {
-			logger.Fatalf("页面模板加载失败（%s）: %v", group, err)
+		if err != nil {
+			return nil, err
+		}
+		if len(files) == 0 {
+			return nil, fmt.Errorf("找不到 %s 页面模板", group)
 		}
 		templateFiles = append(templateFiles, files...)
 	}
-	r.LoadHTMLFiles(templateFiles...)
-
-	router.DefaultRouter(r)
-	router.AdminRouter(r)
-
-	addr := "0.0.0.0:8081"
-	if p := os.Getenv("PORT"); p != "" {
-		addr = ":" + p
+	pages, err := template.New("").Funcs(funcs).ParseFiles(templateFiles...)
+	if err != nil {
+		return nil, err
 	}
-
-	srv := &http.Server{Addr: addr, Handler: r}
-	go func() {
-		logger.Infof("启动成功，访问 http://127.0.0.1%s", addr)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Fatalf("服务启动失败: %v", err)
+	for _, entry := range pages.Templates() {
+		if entry.Tree != nil {
+			if err := checkTemplateReferences(pages, entry.Tree.Root); err != nil {
+				return nil, fmt.Errorf("%s: %w", entry.Name(), err)
+			}
 		}
-	}()
-
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-	<-quit
-
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := srv.Shutdown(ctx); err != nil {
-		logger.Fatalf("服务优雅停机失败: %v", err)
 	}
-	log.Println("服务已安全退出")
+	// These templates are rendered directly by controllers, so they may
+	// have no incoming template reference to validate above.
+	for _, name := range []string{
+		"default/404.html", "default/about.html", "default/archive.html", "default/article_list.html",
+		"default/baobao.html", "default/detail.html", "default/feed.html", "default/home.html",
+		"default/home_directory.html", "default/index.html", "admin/login.html", "index.html",
+		"backup_list.html", "cat_add.html", "cat_edit.html", "cat_list.html", "nav_add.html",
+		"nav_edit.html", "nav_list.html", "nav_tree.html", "password.html", "post_edit.html",
+		"post_list.html", "post_new.html", "recycle_bin.html", "runtime_page.html", "setting.html",
+		"setting_about.html",
+	} {
+		if entry := pages.Lookup(name); entry == nil || entry.Tree == nil || parse.IsEmptyTree(entry.Tree.Root) {
+			return nil, fmt.Errorf("缺少页面模板 %q", name)
+		}
+	}
+	return pages, nil
 }
 
-func loadInit() {
-	if err := setting.Init(); err != nil {
-		logger.Fatalf("配置加载失败: %v", err)
+func checkTemplateReferences(pages *template.Template, list *parse.ListNode) error {
+	if list == nil {
+		return nil
 	}
-	if err := util.InitJWTSecret(resolveAppRoot()); err != nil {
-		logger.Fatalf("应用密钥初始化失败: %v", err)
+	for _, node := range list.Nodes {
+		var branch *parse.BranchNode
+		switch n := node.(type) {
+		case *parse.TemplateNode:
+			if target := pages.Lookup(n.Name); target == nil || target.Tree == nil {
+				return fmt.Errorf("缺少被引用的模板 %q", n.Name)
+			}
+		case *parse.IfNode:
+			branch = &n.BranchNode
+		case *parse.RangeNode:
+			branch = &n.BranchNode
+		case *parse.WithNode:
+			branch = &n.BranchNode
+		}
+		if branch != nil {
+			if err := checkTemplateReferences(pages, branch.List); err != nil {
+				return err
+			}
+			if err := checkTemplateReferences(pages, branch.ElseList); err != nil {
+				return err
+			}
+		}
 	}
+	return nil
+}
+
+func loadInit(rootDir string) {
 	if err := connectDBWithRetry(5, 2*time.Second); err != nil {
 		logger.Fatalf("数据库连接失败: %v", err)
 	}
+	if err := util.InitAppKeys(rootDir, func() error { return checkMailKeyGeneration(db.DB) }); err != nil {
+		logger.Fatalf("应用密钥初始化失败: %v", err)
+	}
 	initData()
+}
+
+func checkMailKeyGeneration(database *gorm.DB) error {
+	var setting model.MailSetting
+	err := database.Select("id").Where("id = ? AND password_encrypted <> ''", 1).Take(&setting).Error
+	var mysqlErr *mysqlDriver.MySQLError
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound), errors.As(err, &mysqlErr) && mysqlErr.Number == 1146:
+		return nil
+	case err != nil:
+		return fmt.Errorf("检查已保存的邮件授权码失败: %w", err)
+	case os.Getenv("ZEROONE_ALLOW_MAIL_KEY_RESET") == "1":
+		logger.Errorf("未找到原应用密钥，已明确允许重新生成；请在后台重新保存邮件授权码")
+		return nil
+	default:
+		return errors.New("数据库中有已保存的邮件授权码，但找不到原应用密钥。请从旧部署目录或升级备份恢复 .app_keys")
+	}
 }
 
 func connectDBWithRetry(maxAttempts int, interval time.Duration) error {
@@ -171,16 +264,16 @@ func initData() {
 	prepareCategoryParentIDBeforeAutoMigrate()
 	prepareArticleSlugBeforeAutoMigrate()
 	prepareTagUniqueIndexBeforeAutoMigrate()
-	if err := db.DB.AutoMigrate(&model.Admin{}, &model.LoginProtection{}, &model.LoginEvent{}, &model.MailSetting{}, &model.EmailChallenge{}, &model.EmailRateLimit{}, &model.Article{}, &model.Category{}, &model.NavCategory{}, &model.Tag{}, &model.Setting{}, &model.SdkConfig{}, &model.Memo{}, &model.SiteStatistic{}); err != nil {
+	if err := db.DB.AutoMigrate(&model.Admin{}, &model.LoginProtection{}, &model.LoginEvent{}, &model.MailSetting{}, &model.EmailChallenge{}, &model.EmailRateLimit{}, &model.Article{}, &model.HomePinState{}, &model.Category{}, &model.NavCategory{}, &model.Tag{}, &model.Setting{}, &model.SdkConfig{}, &model.Memo{}); err != nil {
 		logger.Fatalf("数据库迁移失败: %v", err)
-	}
-	if err := model.InitSiteStatistics(db.DB); err != nil {
-		logger.Fatalf("站点统计初始化失败: %v", err)
 	}
 	migrateCategoryParentID()
 	migrateArticleViewCount()
 	migrateArticleSlug()
 	migrateToThreeLayerArchitecture()
+	if err := service.InitHomePinOrder(db.DB); err != nil {
+		logger.Fatalf("首页置顶顺序初始化失败: %v", err)
+	}
 
 	if err := initAdminData(); err != nil {
 		logger.Fatalf("管理员初始化失败: %v", err)

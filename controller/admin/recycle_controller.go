@@ -99,7 +99,8 @@ func (r *RecycleController) RestoreArticle(c *gin.Context) {
 		webutil.Fail(c, 400, "参数错误")
 		return
 	}
-	result := recycledArticleQuery(db.DB.WithContext(c.Request.Context())).Where("id IN ?", req.IDs).Update("deleted_at", nil)
+	result := recycledArticleQuery(db.DB.WithContext(c.Request.Context())).Where("id IN ?", req.IDs).
+		Updates(map[string]any{"deleted_at": nil, "is_pinned": false, "home_pin_rank": 0})
 	if result.Error != nil {
 		webutil.Fail(c, 500, "还原失败")
 		return

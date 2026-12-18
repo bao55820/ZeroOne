@@ -23,7 +23,7 @@
 
 - **写作与发布**：Vditor 支持所见即所得、即时渲染和 Markdown 源码模式。可上传正文图片和封面，保存草稿、发布、撤回、置顶和批量移动文章。删除的文章可在回收站恢复。
 - **分类与专栏**：管理顶级分类、专栏和文章标签，可隐藏前台的专栏入口。隐藏后，已发布文章和原有链接仍可访问。
-- **站点设置**：修改站点标题、图标、公告、页脚、首页欢迎区、博主资料和关于页。仪表盘提供站点统计。
+- **站点设置**：修改站点标题、图标、Markdown 公告、页脚、首页欢迎区、博主资料和关于页。仪表盘和关于页使用相同的全站文章阅读量口径。
 - **账号与邮件**：支持图形验证码、登录限流、登录记录和注销全部会话。配置 SMTP 并验证绑定登录邮箱后，可以通过邮件找回密码。
 - **备份与运行环境**：在后台创建、下载和删除 MySQL 备份，测试并保存数据库连接，或生成供管理员手动安装的 Nginx 反向代理配置。
 
@@ -82,14 +82,48 @@ mysql:
 | 操作 | 命令或位置 |
 | --- | --- |
 | 查看运行状态 | `./start.sh status` |
-| 查看启动日志 | `./start.sh logs`（应用错误见 `logs/error.log`） |
+| 查看应用日志 | `./start.sh logs`，或 `tail -f logs/app.log` |
+| 检查部署目录权限 | 用运行账号执行 `./start.sh check-permissions` |
 | 重启或停止 | `./start.sh restart` / `./start.sh stop` |
 | 交互设置端口（nohup 模式） | `./start.sh configure`，保存后会重启 |
 | 改为开机自启 | 执行 `./start.sh systemd` 查看说明。安装前按实际情况修改 `config/zeroone.service` 的用户和路径；交给 systemd 后用 `systemctl` 启停。 |
 
 公开部署时，建议用 Nginx 将域名根路径转发到应用端口，配置 HTTPS，并用防火墙限制应用端口直接暴露到公网。后台「系统设置 → 运行环境」可以生成 Nginx 配置；证书、启用配置和重载 Nginx 由服务器管理员处理。如果反向代理不在本机，按实际代理地址设置 `TRUSTED_PROXIES`（逗号分隔）。
 
-升级前先备份 MySQL、`upload/`、`config/config.yaml`、`.runtime.json`、`.service.env` 和 `.app_keys`（存在的文件均应保留）。在新发布目录中恢复配置和上传文件，保留原 `.app_keys` 以便继续解密已保存的邮件配置。停止旧版本后启动新版本，检查首页、后台登录和图片。启动可能自动迁移表结构，回滚时也要考虑恢复迁移前的数据库备份。
+### 日志文件
+
+| 文件 | 用途 |
+| --- | --- |
+| `logs/app.log` | 启停、应用运行消息、错误（`[ERROR]`）和 Gin 框架诊断。排查启动失败先看这里。 |
+| `logs/access.log` | HTTP 请求的路径、状态码和耗时，用于排查访问与性能问题。 |
+| `logs/operation.log` | 后台操作、鉴权与登录、备份等审计信息。 |
+
+同一请求可能同时有访问摘要、错误详情或操作审计，它们用于不同的排查场景。systemd 托管时仍可用 `journalctl -u zeroone.service` 查看控制台输出。旧 `startup.log` 和 `error.log` 会原样保留，升级重启后不再写入，可按需归档。
+
+Linux 可将 `config/zeroone.logrotate.example` 复制到 `/etc/logrotate.d/zeroone`。按实际部署目录及 systemd 的 `User=` / `Group=` 调整后，用 `sudo logrotate -d /etc/logrotate.d/zeroone` 检查。示例每天检查轮转（也会在检查时处理超过 50 MB 的日志），保留最近 14 份。应用持续持有日志文件句柄，示例用 `copytruncate` 避免重启；拷贝与截断之间新写入的少量记录可能丢失。
+
+新版部署包解压为 `zeroone_v<版本号>/`。先确认部署目录和运行账号：`systemctl show zeroone.service -p User -p Group -p WorkingDirectory -p ExecStart`。
+
+**解压后先交接权限，预检通过再停旧服务。** 以下以运行账号 `zeroone`、使用该账号主组为例。将 `dir` 改成这次刚解压的新版目录；不要对旧目录或 `/opt` 执行递归改权。如果 unit 显式设置了其他组，按实际设置调整。
+
+```bash
+dir=/opt/zeroone_v1.2.9
+sudo chown -R zeroone: "$dir" &&
+  sudo chmod u+rwx "$dir" &&
+  sudo -u zeroone /bin/bash "$dir/start.sh" check-permissions
+```
+
+预检通过后，备份 MySQL 并停止旧实例。用运行账号执行以下命令，将最后的参数换成 **当前实际使用的旧目录**：
+
+```bash
+sudo -u zeroone /bin/bash "$dir/upgrade.sh" /opt/zeroone
+```
+
+脚本备份并迁移现有的 `config/config.yaml`、`.runtime.json`、`.service.env`、`.app_keys`、旧版 `.jwt_secret`、`upload/` 和 `backups/`，同时备份新版中将被替换的文件。备份保存在新目录内的 `.zeroone-upgrade-backup.*`，其中可能包含凭据。脚本不修改旧目录、MySQL、Nginx 或 systemd 配置。
+
+迁移前后脚本会检查当前账号能否写入运行目录和已有日志、读取配置和密钥。以 root 执行的检查不能代替服务账号的检查。迁移和预检均通过后，将 systemd 的 `WorkingDirectory` 和 `ExecStart` 一起切换到新版实际路径，或用固定部署路径指向新版目录。修改 unit 后执行 `sudo systemctl daemon-reload`。如果先前多次启动失败，执行 `sudo systemctl reset-failed zeroone.service` 清除启动限制，再执行 `sudo systemctl start zeroone.service`。验证首页、后台和旧图片。启动可能迁移表结构，回滚时也要考虑恢复升级前的数据库备份。构建版本可在后台右上角「管理员 → 关于」查看。
+
+邮件授权码的密文在 MySQL，解密密钥在 `.app_keys`。须同时保留数据库和写入该授权码时使用的密钥，不要先启动尚未迁移密钥的新版目录。旧部署若由 systemd 环境提供 `MAIL_CONFIG_KEY` 或 `JWT_SECRET`，也要保留原环境配置。
 
 ## 项目结构
 
@@ -101,7 +135,7 @@ mysql:
 ├── service/          # 文章、账号、邮件与运行环境等业务逻辑
 ├── model/            # 数据模型
 ├── db/               # MySQL 连接
-├── middware/         # 登录鉴权、访问统计和请求日志
+├── middware/         # 登录鉴权、请求日志和操作审计
 ├── pkg/              # 配置、日志等公共组件
 ├── templates/        # 前台模板（default）和后台模板（admin）
 ├── static/           # CSS、JavaScript、图片和第三方前端库
@@ -125,9 +159,13 @@ ADMIN_INIT_PASSWORD="$(openssl rand -hex 18)" bash -c '
 
 ## 常见问题
 
+### 如何调整首页置顶顺序？
+
+在「内容创作 → 文章列表」打开已发布文章的置顶开关，再点工具栏的「管理首页置顶」。这里显示所有已发布的置顶文章，不受列表筛选或分页影响。点击「上移」或「下移」后立即保存，刷新首页即可看到变化。新置顶会排到末尾；撤回发布会取消置顶。升级会保留原有首页顺序，调整也不会改动文章权重。
+
 ### 启动失败，或者数据库配置改了没生效？
 
-先查看 `logs/startup.log` 和 `logs/error.log`，确认 MySQL 能从应用机器访问、目标数据库已创建、账号有迁移权限。数据库配置优先级为 **`.runtime.json` 中后台保存的配置 > `MYSQL_*` 环境变量 > `config/config.yaml`**。在后台保存新连接后需要重启；修改 YAML 时，也要检查是否有更高优先级的配置覆盖。
+先查看 `logs/app.log`。如果由 systemd 托管，也可执行 `journalctl -u zeroone.service -n 80 --no-pager`。确认 MySQL 能从应用机器访问、目标数据库已创建、账号有迁移权限。数据库配置优先级为 **`.runtime.json` 中后台保存的配置 > `MYSQL_*` 环境变量 > `config/config.yaml`**。在后台保存新连接后需要重启；修改 YAML 时，也要检查是否有更高优先级的配置覆盖。
 
 ### 首页能打开，但看不到新文章？
 
@@ -136,6 +174,10 @@ ADMIN_INIT_PASSWORD="$(openssl rand -hex 18)" bash -c '
 ### 初始密码在哪？忘记修改后的密码怎么办？
 
 全新部署通过 `./start.sh` 启动时，初始密码在 `.service.env`。`ADMIN_INIT_PASSWORD` 只在管理员表为空时生效；已有账号的密码不会在启动时被重置。若从仍在使用历史默认口令的旧站升级，请先登录旧站修改密码。若已经配置 SMTP 并验证绑定登录邮箱，可访问 `/admin/recover` 找回；公开展示的联系邮箱与管理员登录邮箱是两个独立设置。
+
+### 升级后为什么邮件授权码输入框是空的？
+
+授权码不回显。「已保存，留空沿用」表示仍可使用；勾选「启用邮件发送」后，可留空保存并发测试邮件。「无法解密」表示密文仍在，先备份当前 `.app_keys`，再停服务并从与当前 MySQL 数据备份配套的旧部署目录或升级备份恢复原 `.app_keys`（属主应为服务账号，权限 `0600`），然后启动测试。恢复整份密钥可能要求重新登录。如果密钥确实找不到且启动因缺少密钥被拦截，可临时在服务环境设 `ZEROONE_ALLOW_MAIL_KEY_RESET=1` 启动，随后在后台填入新的授权码并移除临时环境变量。
 
 ### 为什么后台无法创建备份？备份包含图片吗？
 

@@ -64,6 +64,7 @@
     <div class="dashboard-kpi"><div class="dashboard-kpi-top"><div class="dashboard-kpi-value" data-stat="draft_articles"><span class="skeleton"></span></div></div><div class="dashboard-kpi-label">草稿箱</div><div class="dashboard-kpi-desc">尚未发布的文章</div></div>
     <div class="dashboard-kpi"><div class="dashboard-kpi-top"><div class="dashboard-kpi-value" data-stat="total_columns"><span class="skeleton"></span></div></div><div class="dashboard-kpi-label">专栏数量</div><div class="dashboard-kpi-desc">已创建的内容专栏</div></div>
 </div>
+<p id="dashboardStatsStatus" role="status" hidden>统计暂不可用，请稍后刷新页面。</p>
 
 <div class="dashboard-card memo-card">
     <div class="memo-header">
@@ -81,10 +82,20 @@
 <script>
 (function(){
     const statEls=document.querySelectorAll('[data-stat]');
+    const statsStatus=document.getElementById('dashboardStatsStatus');
     const formatNumber=(value)=>Number(value||0).toLocaleString('zh-CN');
+    fetch('/admin/api/dashboard/stats').then(r=>{
+        if(!r.ok)throw new Error('统计加载失败');
+        return r.json();
+    }).then(data=>{
+        if(Array.from(statEls).some(el=>typeof data[el.dataset.stat]!=='number'))throw new Error('统计数据不完整');
+        statEls.forEach(el=>{el.textContent=formatNumber(data[el.dataset.stat]);});
+    }).catch(()=>{
+        statEls.forEach(el=>{el.textContent='--';});
+        statsStatus.hidden=false;
+    });
     const Toast=Swal.mixin({toast:true,position:'top',showConfirmButton:false,timer:3000,timerProgressBar:true});
     const notify=(type,msg)=>Toast.fire({icon:type,title:msg});
-    fetch('/admin/api/dashboard/stats').then(r=>{if(!r.ok)throw new Error('统计加载失败');return r.json();}).then(data=>{statEls.forEach(el=>{el.textContent=typeof data[el.dataset.stat]==='number'?formatNumber(data[el.dataset.stat]):'--';});}).catch(()=>{statEls.forEach(el=>{el.textContent='--';});});
 
     const memoApi='/api/v1/admin/memos';
     const memoCreateBtn=document.getElementById('dashboardNewMemoBtn');
