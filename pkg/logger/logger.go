@@ -14,7 +14,7 @@ const loggerFlags = log.LstdFlags | log.Lmicroseconds
 
 var (
 	App       = log.New(os.Stdout, "[APP] ", loggerFlags)
-	Error     = log.New(os.Stdout, "[ERROR] ", loggerFlags)
+	Error     = log.New(os.Stderr, "[ERROR] ", loggerFlags)
 	Access    = log.New(os.Stdout, "[ACCESS] ", loggerFlags)
 	Operation = log.New(os.Stdout, "[OP] ", loggerFlags)
 
@@ -36,26 +36,33 @@ func Setup(rootDir string) error {
 			setupErr = err
 			return
 		}
-		errorFile, err := openLogFile(filepath.Join(logsDir, "error.log"))
-		if err != nil {
-			setupErr = err
-			return
-		}
 		accessFile, err := openLogFile(filepath.Join(logsDir, "access.log"))
 		if err != nil {
+			_ = appFile.Close()
 			setupErr = err
 			return
 		}
 		operationFile, err := openLogFile(filepath.Join(logsDir, "operation.log"))
 		if err != nil {
+			_ = appFile.Close()
+			_ = accessFile.Close()
 			setupErr = err
 			return
 		}
 
-		appWriter := io.MultiWriter(os.Stdout, appFile)
-		errorWriter := io.MultiWriter(os.Stdout, appFile, errorFile)
-		accessWriter := io.MultiWriter(os.Stdout, accessFile)
-		operationWriter := io.MultiWriter(os.Stdout, operationFile)
+		// nohup already captures process stdout/stderr in app.log. Do not
+		// mirror structured logs there again or mix access/audit into app.log.
+		mirror := os.Getenv("ZEROONE_LOG_NO_STDIO") != "1"
+		writer := func(file, stream *os.File) io.Writer {
+			if mirror {
+				return io.MultiWriter(file, stream)
+			}
+			return file
+		}
+		appWriter := writer(appFile, os.Stdout)
+		errorWriter := writer(appFile, os.Stderr)
+		accessWriter := writer(accessFile, os.Stdout)
+		operationWriter := writer(operationFile, os.Stdout)
 
 		App = log.New(appWriter, "[APP] ", loggerFlags)
 		Error = log.New(errorWriter, "[ERROR] ", loggerFlags)
@@ -65,7 +72,7 @@ func Setup(rootDir string) error {
 		log.SetOutput(appWriter)
 		log.SetFlags(loggerFlags)
 
-		gin.DefaultWriter = accessWriter
+		gin.DefaultWriter = appWriter
 		gin.DefaultErrorWriter = errorWriter
 	})
 
@@ -73,7 +80,7 @@ func Setup(rootDir string) error {
 }
 
 func openLogFile(path string) (*os.File, error) {
-	return os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	return os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 }
 
 func Infof(format string, args ...interface{}) {

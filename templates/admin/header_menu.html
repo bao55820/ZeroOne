@@ -11,8 +11,10 @@
     <div class="admin-user-dropdown" id="admin-user-dropdown" hidden>
         <a href="/admin/account/security"><i class="fas fa-key"></i><span>账号安全</span></a>
         <button type="button" id="admin-clear-cache"><i class="fas fa-broom" aria-hidden="true"></i><span>清理缓存</span></button>
+        <button type="button" id="admin-about"><i class="fas fa-circle-info" aria-hidden="true"></i><span>关于</span></button>
         <div class="divider"></div>
         <button type="button" onclick="logout()" class="danger-item"><i class="fas fa-sign-out-alt"></i><span>退出登录</span></button>
     </div>
 </div>
+<div id="admin-release-info" hidden>版本：{{releaseVersion}}{{with releaseDate}} · 构建日期：{{.}}{{end}}</div>
 {{end}}

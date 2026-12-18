@@ -31,6 +31,7 @@ html.dark-mode .column-list-panel .reading-tag:is([href$="4"],[href$="9"]) { --l
 .article-list-page .reading-filters a:is(:hover,:focus-visible) { background:var(--selection-hover); border-color:var(--selection-border); color:var(--selection-hover-text,var(--selection-text)); }
 .article-list-page .reading-filters a.is-active { background:var(--selection-bg); border-color:var(--selection-border); color:var(--selection-text); font-weight:600; }
 .reading-filters a:focus-visible { outline:2px solid var(--selection-focus); outline-offset:3px; }
+.article-list-page .reading-filters a[aria-disabled="true"] { opacity:.65; cursor:default; background:var(--bg-body); border-color:var(--border); color:var(--text-main); }
 .reading-filters[data-filter-kind="categories"] {
     --selection-bg:#b94b50;
     --selection-text:#fff5f2;

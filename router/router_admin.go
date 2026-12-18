@@ -120,6 +120,8 @@ func AdminRouter(r *gin.Engine) {
 			authApi.POST("/article/batch-unpublish", postCtrl.BatchUnpublishArticle)
 			authApi.POST("/article/move", postCtrl.MoveArticle)
 			authApi.POST("/article/pin/:id", postCtrl.TogglePin)
+			authApi.GET("/articles/home-pins", postCtrl.HomePins)
+			authApi.POST("/articles/home-pins/move", postCtrl.MoveHomePin)
 
 			// 回收站 API
 			authApi.POST("/article/restore", recycleCtrl.RestoreArticle)

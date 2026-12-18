@@ -30,6 +30,9 @@ func TestTaxonomyMutationsAndTree(t *testing.T) {
 		if table == "categories" && !strings.Contains(statement, "`hidden`") {
 			statement = strings.Replace(statement, "(\n", "(\n  `hidden` boolean NOT NULL DEFAULT false,\n", 1)
 		}
+		if table == "articles" && !strings.Contains(statement, "`home_pin_rank`") {
+			statement = strings.Replace(statement, "(\n", "(\n  `home_pin_rank` bigint NOT NULL DEFAULT 0,\n", 1)
+		}
 		// MySQL temporary tables cannot carry foreign keys. Keep all columns
 		// and indexes; association protection is exercised through the API.
 		var lines []string

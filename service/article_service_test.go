@@ -51,7 +51,7 @@ func articleTestDB(t *testing.T) *gorm.DB {
 			created_at datetime(3), updated_at datetime(3), deleted_at datetime(3),
 			title varchar(100) NOT NULL, slug varchar(100) NOT NULL DEFAULT '',
 			cid bigint unsigned NOT NULL, ` + "`desc`" + ` varchar(200), content longtext,
-			img varchar(2048), is_pinned boolean NOT NULL DEFAULT 0, comment_count int DEFAULT 0, read_count int DEFAULT 0,
+			img varchar(2048), is_pinned boolean NOT NULL DEFAULT 0, home_pin_rank BIGINT NOT NULL DEFAULT 0, comment_count int DEFAULT 0, read_count int DEFAULT 0,
 			view_count int DEFAULT 0,
 			status int DEFAULT 0, weight int DEFAULT 0, published_at datetime(3),
 			author varchar(100), UNIQUE KEY (slug)
@@ -69,6 +69,8 @@ func articleTestDB(t *testing.T) *gorm.DB {
 		`CREATE TEMPORARY TABLE categories (
 			id bigint unsigned PRIMARY KEY, name varchar(50), deleted_at datetime(3)
 		) ENGINE=InnoDB`,
+		`CREATE TEMPORARY TABLE home_pin_states (id bigint unsigned PRIMARY KEY) ENGINE=InnoDB`,
+		`INSERT INTO home_pin_states VALUES (1)`,
 	} {
 		if err := testDB.Exec(ddl).Error; err != nil {
 			t.Fatal(err)
@@ -225,7 +227,7 @@ func TestArticleSaveRollsBackOnTagFailure(t *testing.T) {
 					article.Title = "changed"
 					article.Content = "changed content"
 					article.Slug = "changed-slug"
-					article.Status = 1
+					article.IsPinned = true
 				}
 				injectedErr := errors.New("injected tag save failure")
 				// 第二个标签失败：验证第一个已写入的标签及关联也会回滚。

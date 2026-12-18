@@ -13,6 +13,7 @@ import (
 	"time"
 	"zeroone/db"
 	"zeroone/model"
+	"zeroone/pkg/logger"
 	"zeroone/service"
 
 	"github.com/gin-gonic/gin"
@@ -364,8 +365,6 @@ func (h *HomeController) Category(c *gin.Context) {
 // About 关于页面
 func (h *HomeController) About(ctx *gin.Context) {
 	setting, _ := model.GetSetting()
-	visibleAboutContent := stripBlogExtConfig(setting.AboutContent)
-	plainContent := strings.TrimSpace(visibleAboutContent)
 
 	displayAvatar, displayMotto := resolveProfileDisplay(setting)
 
@@ -373,14 +372,15 @@ func (h *HomeController) About(ctx *gin.Context) {
 	navs := getNavTree()
 
 	data := buildDefaultTemplateData(setting)
-	data["content"] = plainContent
 	data["categories"] = navs
 	data["email"] = setting.Email
 	data["displayAvatar"] = displayAvatar
 	data["displayMotto"] = displayMotto
 	data["aboutBody"] = renderSafeMarkdown(setting.AboutBody)
 	data["hasAboutBody"] = strings.TrimSpace(setting.AboutBody) != ""
-	data["visibleAboutContent"] = visibleAboutContent
+	if total, err := model.TotalArticleReads(db.DB.WithContext(ctx.Request.Context())); err == nil {
+		data["totalArticleReads"] = strconv.FormatInt(total, 10)
+	}
 	if err := populateReadingSidebar(data, setting); err != nil {
 		ctx.String(http.StatusInternalServerError, "关于页加载失败，请稍后重试。")
 		return
@@ -438,7 +438,6 @@ func buildDefaultTemplateData(setting model.Setting) gin.H {
 	if faviconURL == "" {
 		faviconURL = "/static/favicon.ico"
 	}
-	statistics := model.GetSiteStatistics()
 	updated := model.LatestContentUpdate(setting)
 	lastUpdated := ""
 	if !updated.IsZero() {
@@ -446,28 +445,31 @@ func buildDefaultTemplateData(setting model.Setting) gin.H {
 	}
 	categoryGroups := getNavMenu()
 	return gin.H{
-		"setting":             setting,
-		"settingExt":          settingExt,
-		"SiteName":            siteName,
-		"FaviconURL":          faviconURL,
-		"PageTitle":           "", // Default empty
-		"visibleAboutContent": stripBlogExtConfig(setting.AboutContent),
-		"analyticsCode":       template.HTML(settingExt.AnalyticsCode),
-		"SiteVisitCount":      statistics.Visits,
-		"siteVisitsStarted":   statistics.StartedAt.Format("2006-01-02"),
-		"profileUpdatedDate":  lastUpdated,
-		"profileUpdatedTime":  updated.Format(time.RFC3339),
-		"profileContacts":     model.ProfileContacts(setting),
-		"navMenu":             categoryGroups,
-		"categoryGroups":      categoryGroups,
-		"activeColumn":        "",
+		"setting":            setting,
+		"settingExt":         settingExt,
+		"SiteName":           siteName,
+		"FaviconURL":         faviconURL,
+		"PageTitle":          "", // Default empty
+		"announcementHTML":   renderAnnouncement(setting.AboutContent),
+		"analyticsCode":      template.HTML(settingExt.AnalyticsCode),
+		"profileUpdatedDate": lastUpdated,
+		"profileUpdatedTime": updated.Format(time.RFC3339),
+		"profileContacts":    model.ProfileContacts(setting),
+		"navMenu":            categoryGroups,
+		"categoryGroups":     categoryGroups,
+		"activeColumn":       "",
 	}
 }
 
 func (h *HomeController) SiteStats(c *gin.Context) {
-	statistics := model.GetSiteStatistics()
 	c.Header("Cache-Control", "no-store")
-	c.JSON(http.StatusOK, gin.H{"visits": statistics.Visits})
+	visits, err := model.LegacySiteVisits(db.DB.WithContext(c.Request.Context()))
+	if err != nil {
+		logger.Errorf("读取旧版站点统计失败: %v", err)
+		c.JSON(http.StatusServiceUnavailable, gin.H{"msg": "站点统计暂不可用"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"visits": visits})
 }
 
 func stripBlogExtConfig(raw string) string {
@@ -483,6 +485,21 @@ func stripBlogExtConfig(raw string) string {
 	visible := raw[:start] + raw[end+len(endMarker):]
 	return strings.TrimSpace(visible)
 }
+
+func renderAnnouncement(raw string) template.HTML {
+	text := stripBlogExtConfig(raw)
+	if text == "" {
+		return ""
+	}
+	parser := goldmark.New(goldmark.WithExtensions(extension.GFM), goldmark.WithRendererOptions(ghtml.WithHardWraps()))
+	var out bytes.Buffer
+	if err := parser.Convert([]byte(text), &out); err != nil {
+		return ""
+	}
+	return template.HTML(announcementPolicy.SanitizeBytes(out.Bytes()))
+}
+
+var announcementPolicy = bluemonday.UGCPolicy()
 
 func staticAssetExists(webPath string) bool {
 	if webPath == "" || !strings.HasPrefix(webPath, "/") {

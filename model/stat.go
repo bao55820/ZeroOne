@@ -1,37 +1,31 @@
 package model
 
 import (
+	"errors"
 	"time"
 	"zeroone/db"
 
+	mysqlDriver "github.com/go-sql-driver/mysql"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
-type SiteStatistic struct {
-	ID        uint      `gorm:"primaryKey"`
-	Visits    uint64    `gorm:"not null;default:0"`
-	StartedAt time.Time `gorm:"not null"`
-}
-
-func (SiteStatistic) TableName() string { return "site_statistics" }
-
-func InitSiteStatistics(database *gorm.DB) error {
-	return database.Clauses(clause.OnConflict{DoNothing: true}).
-		Create(&SiteStatistic{ID: 1, StartedAt: time.Now()}).Error
-}
-
-func IncrementSiteVisit(database *gorm.DB) error {
-	return database.Model(&SiteStatistic{}).Where("id = ?", 1).
-		UpdateColumn("visits", gorm.Expr("visits + 1")).Error
-}
-
-func GetSiteStatistics() SiteStatistic {
-	var statistics SiteStatistic
-	if db.DB != nil {
-		db.DB.Where("id = ?", 1).Find(&statistics)
+// LegacySiteVisits reads the frozen counter for old /site/stats clients.
+// New installations do not create this table.
+func LegacySiteVisits(database *gorm.DB) (uint64, error) {
+	var counter struct{ Visits uint64 }
+	err := database.Table("site_statistics").Select("visits").Where("id = ?", 1).Take(&counter).Error
+	var mysqlErr *mysqlDriver.MySQLError
+	if errors.Is(err, gorm.ErrRecordNotFound) || (errors.As(err, &mysqlErr) && mysqlErr.Number == 1146) {
+		return 0, nil
 	}
-	return statistics
+	return counter.Visits, err
+}
+
+// TotalArticleReads sums the same article records used by the dashboard.
+func TotalArticleReads(database *gorm.DB) (int64, error) {
+	var total int64
+	err := database.Model(&Article{}).Select("COALESCE(SUM(read_count), 0)").Scan(&total).Error
+	return total, err
 }
 
 func LatestContentUpdate(setting Setting) time.Time {

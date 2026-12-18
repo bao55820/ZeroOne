@@ -47,7 +47,7 @@ func archiveTestDB(t *testing.T) *gorm.DB {
 	}
 	// Temporary tables shadow business tables on this dedicated connection only.
 	for _, ddl := range []string{
-		"CREATE TEMPORARY TABLE articles (id bigint unsigned PRIMARY KEY, deleted_at datetime, created_at datetime, updated_at datetime, published_at datetime, title varchar(100), slug varchar(100), cid int, `desc` varchar(200), content longtext, read_count int, status int, img varchar(2048), is_pinned boolean DEFAULT 0, weight int DEFAULT 0)",
+		"CREATE TEMPORARY TABLE articles (id bigint unsigned PRIMARY KEY, deleted_at datetime, created_at datetime, updated_at datetime, published_at datetime, title varchar(100), slug varchar(100), cid int, `desc` varchar(200), content longtext, read_count int, status int, img varchar(2048), is_pinned boolean DEFAULT 0, home_pin_rank BIGINT NOT NULL DEFAULT 0, weight int DEFAULT 0)",
 		"CREATE TEMPORARY TABLE categories (id bigint unsigned PRIMARY KEY, name varchar(50), deleted_at datetime)",
 		"INSERT INTO categories (id, name) VALUES (1, 'Go + C++'), (2, 'Redis')",
 	} {

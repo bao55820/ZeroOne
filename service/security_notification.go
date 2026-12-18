@@ -46,8 +46,8 @@ func (m *SMTPMailer) SendSecurityNotice(ctx context.Context, email, action strin
 }
 
 func (s *MailSettingsService) SendSecurityNotice(ctx context.Context, email, action string) error {
-	m, ready, _, err := s.load()
-	if err != nil || !ready {
+	m, stored, _, err := s.load()
+	if err != nil || !stored.Enabled || !m.Ready() {
 		return ErrMailUnavailable
 	}
 	return m.SendSecurityNotice(ctx, email, action)

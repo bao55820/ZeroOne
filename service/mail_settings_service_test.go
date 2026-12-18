@@ -21,7 +21,8 @@ func TestMailSettingsReadsAuthorizationSavedBeforeRename(t *testing.T) {
 	const appKey = "legacy-mail-fixture-key"
 	const password = "legacy-smtp-authorization"
 	t.Setenv("MAIL_CONFIG_KEY", appKey)
-	if err := util.InitJWTSecret(t.TempDir()); err != nil {
+	oldRoot := t.TempDir()
+	if err := util.InitJWTSecret(oldRoot); err != nil {
 		t.Fatal(err)
 	}
 	// Reproduce the format written by the old release, independently of the reader.
@@ -42,8 +43,8 @@ func TestMailSettingsReadsAuthorizationSavedBeforeRename(t *testing.T) {
 		t.Fatal(err)
 	}
 	settings := NewMailSettingsService(testDB)
-	mailer, ready, _, err := settings.load()
-	if err != nil || !ready || mailer.password != password || !NewEmailService(testDB).Ready() {
+	mailer, _, _, err := settings.load()
+	if err != nil || mailer.password != password || !NewEmailService(testDB).Ready() {
 		t.Fatal("old authorization did not restore password recovery readiness", err)
 	}
 	var stored model.MailSetting
@@ -56,6 +57,23 @@ func TestMailSettingsReadsAuthorizationSavedBeforeRename(t *testing.T) {
 	}
 	if settings.Ready() {
 		t.Fatal("old authorization accepted with the wrong application key")
+	}
+	view, err := settings.View()
+	if err != nil || !view.PasswordUnreadable || view.HasPassword || !view.Enabled {
+		t.Fatalf("wrong key should report unreadable ciphertext without changing enablement: %+v (%v)", view, err)
+	}
+	if err := util.InitJWTSecret(oldRoot); err != nil {
+		t.Fatal(err)
+	}
+	view, err = settings.View()
+	if err != nil || view.PasswordUnreadable || !view.HasPassword || !view.Ready || view.Password != "" {
+		t.Fatalf("restored original key should make the saved authorization reusable: %+v (%v)", view, err)
+	}
+	if err := settings.Save(view.MailSettingsInput); err != nil {
+		t.Fatalf("saving with a blank authorization should reuse the stored value: %v", err)
+	}
+	if err := testDB.First(&stored, 1).Error; err != nil || stored.PasswordEncrypted != encrypted {
+		t.Fatal("blank authorization did not preserve the original ciphertext", err)
 	}
 }
 

@@ -149,6 +149,41 @@ body .site-search :focus-visible { outline: 2px solid var(--primary); outline-of
 footer.footer.site-footer { margin-top: 0; padding: 24px 0; background: transparent; border-top: 1px solid var(--border); color: var(--text-muted); font-size: .8rem; text-align: left; }
 .site-footer.footer .container { max-width: 1080px; }
 .site-footer p { margin: 0; line-height: 1.8; overflow-wrap: anywhere; }
+.announcement-content { color: var(--text-muted); font-size: .94rem; line-height: 1.75; overflow-wrap: anywhere; }
+.announcement-content > * { margin: 0; }
+.announcement-content > * + * { margin-top: .65em; }
+.home-notice .announcement-content p { font: inherit; white-space: normal; }
+.announcement-content :is(ul, ol) { padding-inline-start: 1.5em; }
+.announcement-content :is(h1, h2, h3, h4, h5, h6) { font-size: 1em; }
+.announcement-content a { text-decoration: underline; }
+.announcement-content img { max-width: 100%; height: auto; }
+.announcement-content pre { overflow-x: auto; }
+.hero-landscape {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    --ridge-far: #8799a344;
+    --ridge-mid: #738b9955;
+    --ridge-near: #58778255;
+}
+.hero-landscape > span { position: absolute; inset: 0; }
+.hero-landscape > span:nth-child(1) {
+    background: linear-gradient(var(--ridge-far), transparent 82%);
+    clip-path: polygon(0 46%,8% 37%,14% 38%,22% 26%,25% 24%,30% 27%,35% 21%,43% 17%,48% 8%,52% 6%,58% 17%,66% 22%,72% 27%,79% 39%,85% 34%,89% 36%,100% 45%,100% 100%,0 100%);
+}
+.hero-landscape > span:nth-child(2) {
+    background: linear-gradient(150deg,var(--ridge-mid),transparent 95%);
+    clip-path: polygon(0 43%,9% 49%,18% 48%,26% 55%,34% 57%,44% 64%,54% 66%,63% 72%,74% 77%,86% 73%,100% 76%,100% 100%,0 100%);
+}
+.hero-landscape > span:nth-child(3) {
+    background: linear-gradient(210deg,var(--ridge-near),transparent 84%);
+    clip-path: polygon(0 95%,10% 97%,23% 94%,35% 97%,48% 89%,58% 91%,71% 84%,82% 75%,92% 71%,100% 65%,100% 100%,0 100%);
+}
+[data-background="forest"] .hero-landscape { --ridge-far:#789b8a55; --ridge-mid:#5c867866; --ridge-near:#3d675e66; }
+[data-background="ocean"] .hero-landscape { --ridge-far:#779bb555; --ridge-mid:#5b819f66; --ridge-near:#41698166; }
+[data-background="ocean"] .hero-landscape > span:nth-child(1) { clip-path: polygon(0 56%,14% 53%,27% 56%,46% 54%,62% 55%,79% 50%,91% 49%,100% 52%,100% 100%,0 100%); }
+html.dark-mode .hero-landscape { opacity: .6; }
 @media (max-width: 900px) {
     html:root body .site-header.header .container { padding:0 20px; gap:16px; }
     .site-header .blog-logo { font-size: 1.375rem; }

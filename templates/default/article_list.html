@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="{{assetPath "/static/css/default/home.css"}}">
     <link rel="stylesheet" href="{{assetPath "/static/css/default/home-motion.css"}}?v=20261127-clean-covers">
     <link rel="stylesheet" href="{{assetPath "/static/css/default/taxonomy-directory.css"}}?v=20261126-night-colors">
-    <link rel="stylesheet" href="{{assetPath "/static/css/default/article-list.css"}}?v=20261126-night-colors">
+    <link rel="stylesheet" href="{{assetPath "/static/css/default/article-list.css"}}?v=20261218-filter-limit">
     <link rel="stylesheet" href="{{assetPath "/static/css/default/reading-sidebar.css"}}?v=20261127-clean-covers">
     <link rel="stylesheet" href="{{assetPath "/static/css/default/pagination.css"}}?v=20261126-soft-selection">
 </head>
@@ -49,8 +49,10 @@
         <nav class="reading-filters" data-filter-kind="tags" aria-label="标签筛选">
             <span>筛选标签</span>
             <a href="{{.tagClearURL}}" {{if not .activeTagNames}}class="is-active" aria-current="page"{{end}}>全部标签</a>
-            {{range .columnTags}}{{$tag := .}}<a href="{{index $.tagToggleURLs .ID}}" {{if index $.activeTagIDs .ID}}class="is-active" data-selected="true" aria-label="{{.Name}}，已选中，点击取消"{{else}}aria-label="{{.Name}}，点击选择"{{end}}>{{.Name}}{{if gt (index $.tagNameCounts .Name) 1}}<small>{{if eq .CategoryID 0}} · 全局{{else}}{{range $.navSubColumns}}{{if eq .ID $tag.CategoryID}} · {{.Name}}{{end}}{{end}}{{end}}</small>{{end}}{{if index $.activeTagIDs .ID}}<span class="reading-tag-check" aria-hidden="true">✓</span>{{end}}</a>{{end}}
-            <small class="reading-filter-hint">可多选 · 匹配任一标签</small>
+            {{range .columnTags}}{{$tag := .}}{{$href := index $.tagToggleURLs .ID}}
+            <a {{if $href}}href="{{$href}}" {{if index $.tagToggleNoFollow .ID}}rel="nofollow"{{end}}{{else}}role="link" aria-disabled="true" title="已达到标签选择上限"{{end}}
+               {{if index $.activeTagIDs .ID}}class="is-active" data-selected="true" aria-label="{{.Name}}，已选中，点击取消"{{else if $href}}aria-label="{{.Name}}，点击选择"{{end}}>{{.Name}}{{if gt (index $.tagNameCounts .Name) 1}}<small>{{if eq .CategoryID 0}} · 全局{{else}}{{range $.navSubColumns}}{{if eq .ID $tag.CategoryID}} · {{.Name}}{{end}}{{end}}{{end}}</small>{{end}}{{if index $.activeTagIDs .ID}}<span class="reading-tag-check" aria-hidden="true">✓</span>{{end}}</a>{{end}}
+            <small class="reading-filter-hint">最多选 {{.maxReadingTags}} 个 · 匹配任一标签</small>
         </nav>
         {{end}}
         {{if and (not .activeColumn) (not $activeCategory) (not .unifiedReadingList)}}

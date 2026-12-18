@@ -107,7 +107,7 @@
 
                 <div class="setting-heading">
                     <h2 id="setting-site-title">基础展示</h2>
-                    {{template "field_help.html" dict "label" "站点与展示" "text" "公告显示在首页底部，留空隐藏；页脚支持 HTML。阅读量开关对所有前台页面生效。图标建议用正方形 PNG，最大 5 MB。"}}
+                    {{template "field_help.html" dict "label" "站点与展示" "text" "公告显示在前台侧栏，留空隐藏；页脚支持 HTML。文章阅读量开关对所有前台文章生效。图标建议用正方形 PNG，最大 5 MB。"}}
                 </div>
                 <div class="setting-field-grid">
                     <div class="form-group setting-field">
@@ -119,8 +119,9 @@
                         <input type="number" id="page_size" class="form-control" min="1" step="1" value="10" required>
                     </div>
                     <div class="form-group setting-field setting-field-wide">
-                        <label for="announcementContent" class="form-label">站点公告</label>
-                        <textarea id="announcementContent" class="form-control" rows="2"></textarea>
+                        <label for="announcementContent" class="form-label">站点公告（Markdown）</label>
+                        <textarea id="announcementContent" class="form-control" rows="6" spellcheck="false" aria-describedby="announcementHelp"></textarea>
+                        <small id="announcementHelp" class="text-muted">支持 Markdown，也可以直接输入纯文本。示例：<code>**重要更新**</code>、<code>- 列表项</code>、<code>[链接说明](https://example.com)</code>。留空隐藏公告。</small>
                     </div>
                     <div class="form-group setting-field setting-field-wide">
                         <label for="footer_info" class="form-label">页脚内容 (HTML)</label>
@@ -264,5 +265,5 @@
 <script src="{{assetPath "/static/js/admin/settings-tabs.js"}}?v=20261125-runtime-page" defer></script>
 <script src="{{assetPath "/static/js/admin/settings.js"}}?v=5" defer></script>
 <script src="{{assetPath "/static/js/admin/home-settings.js"}}?v=20261128" defer></script>
-<script src="{{assetPath "/static/js/admin/mail-settings.js"}}?v=20261101-tabs" defer></script>
+<script src="{{assetPath "/static/js/admin/mail-settings.js"}}?v=20261202-key-status" defer></script>
 {{end}}

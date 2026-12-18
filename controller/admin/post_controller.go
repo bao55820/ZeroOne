@@ -2,6 +2,7 @@ package admin
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -403,12 +404,12 @@ func (p *PostController) GetArticleDetail(c *gin.Context) {
 // PublishDraft API
 func (p *PostController) PublishDraft(c *gin.Context) {
 	id, _ := strconv.Atoi(c.Param("id"))
-	res := db.DB.Model(&model.Article{}).Where("id = ? AND status = ?", id, 0).Updates(map[string]interface{}{"status": 1, "published_at": gorm.Expr("COALESCE(published_at, NOW())")})
-	if res.Error != nil {
+	affected, err := service.SetArticlePublication(db.DB.WithContext(c.Request.Context()), []int{id}, true)
+	if err != nil {
 		webutil.Fail(c, 500, "发布失败")
 		return
 	}
-	if res.RowsAffected == 0 {
+	if affected == 0 {
 		c.JSON(http.StatusOK, gin.H{"code": 500, "msg": "发布失败：草稿不存在或已发布"})
 		return
 	}
@@ -418,12 +419,12 @@ func (p *PostController) PublishDraft(c *gin.Context) {
 // UnpublishArticle API: 撤回/下架已发布文章
 func (p *PostController) UnpublishArticle(c *gin.Context) {
 	id, _ := strconv.Atoi(c.Param("id"))
-	res := db.DB.Model(&model.Article{}).Where("id = ? AND status = ?", id, 1).Update("status", 0)
-	if res.Error != nil {
+	affected, err := service.SetArticlePublication(db.DB.WithContext(c.Request.Context()), []int{id}, false)
+	if err != nil {
 		webutil.Fail(c, 500, "撤回失败")
 		return
 	}
-	if res.RowsAffected == 0 {
+	if affected == 0 {
 		c.JSON(http.StatusOK, gin.H{"code": 500, "msg": "撤回失败：文章不存在或未发布"})
 		return
 	}
@@ -442,7 +443,7 @@ func (p *PostController) DeleteArticle(c *gin.Context) {
 
 func (p *PostController) BatchDeleteArticle(c *gin.Context) {
 	var req struct {
-		Ids []int `json:"ids"`
+		Ids []uint `json:"ids"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"msg": "参数错误"})
@@ -452,9 +453,7 @@ func (p *PostController) BatchDeleteArticle(c *gin.Context) {
 		webutil.Fail(c, 400, "请选择要删除的文章")
 		return
 	}
-	if err := db.DB.Transaction(func(tx *gorm.DB) error {
-		return tx.Delete(&model.Article{}, req.Ids).Error
-	}); err != nil {
+	if err := service.SoftDeleteArticles(db.DB.WithContext(c.Request.Context()), req.Ids); err != nil {
 		webutil.Fail(c, 500, "批量删除失败")
 		return
 	}
@@ -477,20 +476,15 @@ func (p *PostController) BatchPublishArticle(c *gin.Context) {
 		webutil.Fail(c, 400, "请选择要发布的文章")
 		return
 	}
-	res := db.DB.Model(&model.Article{}).
-		Where("id IN ? AND status = ?", req.Ids, 0).
-		Updates(map[string]interface{}{
-			"status":       1,
-			"published_at": gorm.Expr("COALESCE(published_at, NOW())"),
-		})
-	if res.Error != nil {
+	affected, err := service.SetArticlePublication(db.DB.WithContext(c.Request.Context()), req.Ids, true)
+	if err != nil {
 		webutil.Fail(c, 500, "批量发布失败")
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"code": 200,
 		"msg":  "批量发布成功",
-		"data": gin.H{"affected": res.RowsAffected},
+		"data": gin.H{"affected": affected},
 	})
 }
 
@@ -508,17 +502,15 @@ func (p *PostController) BatchUnpublishArticle(c *gin.Context) {
 		webutil.Fail(c, 400, "请选择要撤回的文章")
 		return
 	}
-	res := db.DB.Model(&model.Article{}).
-		Where("id IN ? AND status = ?", req.Ids, 1).
-		Update("status", 0)
-	if res.Error != nil {
+	affected, err := service.SetArticlePublication(db.DB.WithContext(c.Request.Context()), req.Ids, false)
+	if err != nil {
 		webutil.Fail(c, 500, "批量撤回失败")
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"code": 200,
 		"msg":  "批量撤回成功",
-		"data": gin.H{"affected": res.RowsAffected},
+		"data": gin.H{"affected": affected},
 	})
 }
 
@@ -678,24 +670,57 @@ func removeFailedCover(c *gin.Context, imageURL string) {
 
 func (p *PostController) TogglePin(c *gin.Context) {
 	var request struct {
-		Pinned bool `json:"pinned"`
+		Pinned *bool `json:"pinned" binding:"required"`
 	}
-	if err := c.ShouldBindJSON(&request); err != nil {
+	id, err := strconv.ParseUint(c.Param("id"), 10, strconv.IntSize)
+	if err != nil || id == 0 || c.ShouldBindJSON(&request) != nil {
 		webutil.Fail(c, 400, "参数错误")
 		return
 	}
-	result := db.DB.Model(&model.Article{}).Where("id = ?", c.Param("id")).Update("is_pinned", request.Pinned)
-	if result.Error != nil {
+	err = service.SetHomePin(db.DB.WithContext(c.Request.Context()), uint(id), *request.Pinned)
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		webutil.Fail(c, 404, "文章不存在")
+	case errors.Is(err, service.ErrHomePinDraft):
+		webutil.Fail(c, 400, err.Error())
+	case err != nil:
 		webutil.Fail(c, 500, "置顶设置失败")
+	default:
+		webutil.SuccessMsg(c, "置顶设置已更新")
+	}
+}
+
+func (p *PostController) HomePins(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	items, err := service.ListHomePins(db.DB.WithContext(c.Request.Context()))
+	if err != nil {
+		webutil.Fail(c, 500, "读取置顶列表失败")
 		return
 	}
-	if result.RowsAffected == 0 {
-		var count int64
-		db.DB.Model(&model.Article{}).Where("id = ?", c.Param("id")).Count(&count)
-		if count == 0 {
-			webutil.Fail(c, 404, "文章不存在")
-			return
-		}
+	webutil.Success(c, items)
+}
+
+func (p *PostController) MoveHomePin(c *gin.Context) {
+	var input struct {
+		ID        uint   `json:"id" binding:"required"`
+		Neighbor  uint   `json:"neighbor_id" binding:"required"`
+		Direction string `json:"direction" binding:"oneof=up down"`
 	}
-	webutil.SuccessMsg(c, "置顶设置已更新")
+	if c.ShouldBindJSON(&input) != nil {
+		webutil.Fail(c, 400, "无效的置顶排序操作")
+		return
+	}
+	offset := 1
+	if input.Direction == "up" {
+		offset = -1
+	}
+	items, err := service.MoveHomePin(db.DB.WithContext(c.Request.Context()), input.ID, input.Neighbor, offset)
+	switch {
+	case errors.Is(err, service.ErrHomePinConflict):
+		webutil.Fail(c, 409, err.Error())
+	case err != nil:
+		webutil.Fail(c, 500, "保存排序失败，请稍后重试")
+	default:
+		webutil.Success(c, items)
+	}
 }

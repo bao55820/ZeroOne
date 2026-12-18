@@ -18,6 +18,7 @@ type Article struct {
 	Content      string     `gorm:"type:longtext" json:"content"`
 	Img          string     `gorm:"type:varchar(2048)" json:"img"`
 	IsPinned     bool       `gorm:"not null;default:false" json:"is_pinned"`
+	HomePinRank  int64      `gorm:"not null;default:0" json:"-"`
 	CommentCount int        `gorm:"type:int;not null;default:0" json:"comment_count"`
 	ReadCount    int        `gorm:"type:int;not null;default:0" json:"read_count"`
 	ViewCount    int        `gorm:"type:int;not null;default:0" json:"view_count"`

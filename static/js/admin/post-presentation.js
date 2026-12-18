@@ -1,25 +1,39 @@
 (() => {
-    const input = document.getElementById("coverFile");
-    const preview = document.getElementById("coverPreview");
-    const remove = document.getElementById("coverRemove");
+    const get = id => document.getElementById(id);
+    const input = get("coverFile");
+    const preview = get("coverPreview");
+    const remove = get("coverRemove");
     const original = preview.getAttribute("src") || "";
-    let local = "";
+    let objectURL = "";
+
     function show(url) {
-        if (local) URL.revokeObjectURL(local);
-        local = url.startsWith("blob:") ? url : "";
+        if (objectURL) URL.revokeObjectURL(objectURL);
+        objectURL = url.startsWith("blob:") ? url : "";
         preview.hidden = !url;
-        if (url) preview.src = url; else preview.removeAttribute("src");
+        if (url) preview.src = url;
+        else preview.removeAttribute("src");
     }
+
+    function reset(value) {
+        input.value = "";
+        remove.value = value;
+        show(value === "1" ? "" : original);
+    }
+
     input.addEventListener("change", () => {
         const file = input.files[0];
-        if (!file) return;
-        if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5*1024*1024 || !file.size) {
-            input.value = "";
-            Swal.fire("封面无法使用", "请选择 5MB 以内的 JPG、PNG 或 WebP 图片。", "error");
+        if (!file) {
+            show(remove.value === "1" ? "" : original);
             return;
         }
-        remove.value = "0"; show(URL.createObjectURL(file));
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || !file.size || file.size > 5 * 1024 * 1024) {
+            reset(remove.value);
+            Swal.fire("封面无法使用", "请选择 5 MB 以内的 JPG、PNG 或 WebP 图片。", "error");
+            return;
+        }
+        remove.value = "0";
+        show(URL.createObjectURL(file));
     });
-    document.getElementById("coverClear").addEventListener("click", () => { input.value = ""; remove.value = "1"; show(""); });
-    document.getElementById("coverReset").addEventListener("click", () => { input.value = ""; remove.value = "0"; show(original); });
+    get("coverClear").addEventListener("click", () => reset("1"));
+    get("coverReset").addEventListener("click", () => reset("0"));
 })();

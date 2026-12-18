@@ -24,9 +24,11 @@
         {{end}}
     </div>
     <div class="profile-site-meta">
-        <p title="自 {{.siteVisitsStarted}} 起统计成功打开的前台页面；重复访问计入次数">
-            <span>累计访问</span><span><strong id="profile-visit-count">{{if .SiteVisitCount}}{{.SiteVisitCount}}{{else}}0{{end}}</strong> 次</span>
+        {{with .totalArticleReads}}
+        <p title="所有文章的累计阅读量">
+            <span>全站阅读量</span><span><strong>{{.}}</strong> 次</span>
         </p>
+        {{end}}
         {{if .profileUpdatedDate}}<p><span>最近更新</span><time datetime="{{.profileUpdatedTime}}">{{.profileUpdatedDate}}</time></p>{{end}}
     </div>
 </section>

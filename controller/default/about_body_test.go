@@ -13,6 +13,9 @@ import (
 
 func TestAboutBodyPersistenceRenderingAndIndependence(t *testing.T) {
 	homeTestDB(t)
+	if err := db.DB.Exec("UPDATE articles SET read_count = CASE WHEN id = 1 THEN 14000 WHEN id = 2 THEN 400 ELSE 0 END").Error; err != nil {
+		t.Fatal(err)
+	}
 	// Shadow settings on the test's dedicated connection, never editing real data.
 	if err := db.DB.Exec("CREATE TEMPORARY TABLE settings (id bigint unsigned PRIMARY KEY, created_at datetime, profile_updated_at datetime, site_title text, profile_name text, profile_intro text, about_body longtext, about_goal_title text, about_goal_target bigint unsigned, about_content text, avatar text, motto text, email text, bilibili_url text)").Error; err != nil {
 		t.Fatal(err)
@@ -41,6 +44,9 @@ func TestAboutBodyPersistenceRenderingAndIndependence(t *testing.T) {
 		return rec.Body.String()
 	}
 	body := render()
+	if !strings.Contains(body, "<span>全站阅读量</span><span><strong>14400</strong> 次</span>") || strings.Contains(body, "累计访问") {
+		t.Fatal("about page must show the shared article read total rather than site visits")
+	}
 	for _, want := range []string{`class="about-body"`, "<h2", "<strong>独立正文</strong>", "<li>Go</li>", "<table>", `href="https://example.com"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing rendered Markdown %q", want)

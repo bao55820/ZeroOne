@@ -7,7 +7,7 @@ cd "${SCRIPT_DIR}"
 BIN_PATH="${SCRIPT_DIR}/bin/zeroone"
 ENV_FILE="${SCRIPT_DIR}/.service.env"
 PID_FILE="${SCRIPT_DIR}/temp/run/app.pid"
-LOG_FILE="${SCRIPT_DIR}/logs/startup.log"
+LOG_FILE="${SCRIPT_DIR}/logs/app.log"
 # Keep control of a process started by an older script until it is stopped.
 if [[ ! -f "${PID_FILE}" && -f "${SCRIPT_DIR}/app.pid" ]]; then
   PID_FILE="${SCRIPT_DIR}/app.pid"
@@ -21,19 +21,27 @@ fail() { echo "$*" >&2; exit 1; }
 
 show_usage() {
   cat <<'EOF'
-用法：./start.sh [start|restart|stop|status|logs|configure|systemd|run]
+用法：./start.sh [start|restart|stop|status|logs|configure|systemd|run|check-permissions]
 不传参数或传 start：以 nohup 启动。
 systemd：显示服务模板位置和迁移步骤，不启动服务。
 run：前台运行，供 systemd 的 ExecStart 使用。
+check-permissions：使用服务运行账号执行，只检查权限，不启动服务。
 EOF
 }
 
 show_systemd() {
   printf 'systemd 模板：%s/config/zeroone.service\n' "${SCRIPT_DIR}"
   cat <<'EOF'
-模板默认使用旧站的 Linux 账号 gin-blog 和新目录 /opt/zeroone。
+模板默认使用 Linux 账号 zeroone 和目录 /opt/zeroone。
 如果不同，请先修改模板中的 User、WorkingDirectory、ExecStart。
 迁移前先备份数据库和应用数据，并核对新目录的配置、密钥、上传文件及运行账号权限。
+如果由 root 解压，先把本次解压出的新版目录交给运行账号，再做权限预检：
+  dir=/opt/zeroone_v1.2.9  # 改为本次实际解压的新版目录
+  sudo chown -R zeroone: "$dir" &&
+    sudo chmod u+rwx "$dir" &&
+    sudo -u zeroone /bin/bash "$dir/start.sh" check-permissions
+如果 User= 或 Group= 与默认值不同，请使用实际的运行账号和组。
+预检通过后再迁移，迁移完成后再次预检，再切换服务。
 
 在 Linux 服务器准备好新目录后：
   sudo install -m 644 /opt/zeroone/config/zeroone.service /etc/systemd/system/zeroone.service
@@ -42,6 +50,8 @@ show_systemd() {
   # 仅从旧 systemd 服务升级时执行：如果当前服务叫 lingyi_notes.service，则用它替换 gin-blog.service。
   # 如果原服务用 nohup，由旧目录的 start.sh stop 停止。
   sudo systemctl stop gin-blog.service
+  # 如果此前启动失败并触发重启次数限制，先执行：
+  # sudo systemctl reset-failed zeroone.service
   sudo systemctl start zeroone.service
   sudo systemctl status zeroone.service --no-pager
   sudo journalctl -u zeroone.service -n 80 --no-pager
@@ -50,6 +60,38 @@ show_systemd() {
 若旧服务原来开机启动，再对实际的旧服务执行 sudo systemctl disable。
 交给 systemd 后，通过 systemctl 启停；不要再直接执行 ./start.sh 启动 nohup。
 EOF
+}
+
+permission_error() {
+  fail "权限预检失败：运行账号 $(id -un) 无法$1 $2。请核对 systemd 的 User=、部署路径及对应文件的所有权和权限。"
+}
+
+check_writable_dir() {
+  local dir="$1"
+  # Startup creates missing directories; check their nearest existing parent.
+  while [[ ! -e "$dir" && ! -L "$dir" ]]; do dir="$(dirname -- "$dir")"; done
+  [[ -d "$dir" && -x "$dir" && -w "$dir" ]] || permission_error '写入目录' "$dir"
+}
+
+check_permissions() {
+  local file
+  check_writable_dir "${SCRIPT_DIR}"
+  check_writable_dir "${SCRIPT_DIR}/logs"
+  check_writable_dir "${SCRIPT_DIR}/upload/images"
+  check_writable_dir "${SCRIPT_DIR}/backups"
+  if [[ "${ACTION}" != run ]]; then
+    check_writable_dir "${SCRIPT_DIR}/temp/run"
+  fi
+  for file in "${SCRIPT_DIR}"/logs/{app,access,operation}.log; do
+    if [[ -e "$file" || -L "$file" ]]; then
+      [[ -f "$file" && -w "$file" ]] || permission_error '追加日志' "$file"
+    fi
+  done
+  for file in "${ENV_FILE}" "${SCRIPT_DIR}"/{.app_keys,.jwt_secret,.admin_init_password,.runtime.json,config/config.yaml}; do
+    if [[ -e "$file" || -L "$file" ]]; then
+      [[ -f "$file" && -r "$file" ]] || permission_error '读取' "$file"
+    fi
+  done
 }
 
 load_config() {
@@ -173,22 +215,28 @@ start_app() {
   export_config
   mkdir -p upload/images logs backups temp/run
   PID_FILE="${SCRIPT_DIR}/temp/run/app.pid"
-  nohup /bin/bash "${SCRIPT_DIR}/start.sh" run </dev/null >> "${LOG_FILE}" 2>&1 &
+  umask 077
+  ZEROONE_LOG_NO_STDIO=1 nohup /bin/bash "${SCRIPT_DIR}/start.sh" run </dev/null >> "${LOG_FILE}" 2>&1 &
   APP_PID=$!
   printf '%s\n' "${APP_PID}" > "${PID_FILE}"
   sleep 2
   if ! kill -0 "${APP_PID}" 2>/dev/null; then
     rm -f "${PID_FILE}"
     tail -n 30 "${LOG_FILE}" >&2
-    fail "启动失败，请查看 logs/startup.log 和 logs/error.log。"
+    fail "启动失败，请查看 logs/app.log。"
   fi
   echo "已使用 nohup 后台启动：PID=${APP_PID}"
-  echo "日志：tail -f logs/startup.log；停止：./start.sh stop"
+  echo "日志：tail -f logs/app.log；停止：./start.sh stop"
 }
 
 case "${ACTION}" in
   -h|--help|help) show_usage; exit 0 ;;
   systemd) show_systemd; exit 0 ;;
+  check-permissions)
+    check_permissions
+    printf '权限预检通过（运行账号：%s）\n' "$(id -un)"
+    exit 0
+    ;;
   start|restart|stop|status|logs|configure|run) ;;
   *) show_usage >&2; exit 1 ;;
 esac
@@ -208,6 +256,7 @@ if [[ "${ACTION}" == status ]]; then
   exit 0
 fi
 [[ -x "${BIN_PATH}" ]] || fail "缺少可执行文件 bin/zeroone，请先构建并使用匹配平台的发布包。"
+check_permissions
 load_config
 if [[ "${ACTION}" == configure || ! -f "${ENV_FILE}" || -z "${ADMIN_INIT_PASSWORD:-}" ]]; then write_config; fi
 if [[ "${ACTION}" == run ]]; then

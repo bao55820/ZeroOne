@@ -114,7 +114,6 @@
 .journal-cards .journal-sidebar .latest-post h3 { font-size:14px; font-weight:500; }
 .journal-cards .journal-sidebar .latest-post time { font-size:12px; }
 .journal-cards .journal-sidebar .latest-cover img { display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; background:transparent; }
-.journal-cards .journal-sidebar .home-notice p { margin:0; font-size:15px; line-height:1.85; }
 .journal-date { color:var(--text-muted); text-decoration:underline; text-decoration-color:transparent; text-underline-offset:4px; transition:color .2s, text-decoration-color .2s; }
 .journal-date:is(:hover,:focus-visible) { color:var(--text-hover); text-decoration-color:currentColor; }
 @media(min-width:769px) and (max-width:999px) {

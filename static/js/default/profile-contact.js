@@ -87,13 +87,4 @@
             }
         });
     }
-    const counter = document.getElementById('profile-visit-count');
-    if (counter) {
-        fetch('/site/stats', { cache: 'no-store' }).then(response => {
-            if (!response.ok) throw new Error('Statistics unavailable');
-            return response.json();
-        }).then(data => {
-            if (Number.isSafeInteger(data.visits) && data.visits >= 0) counter.textContent = data.visits.toLocaleString('zh-CN');
-        }).catch(() => {});
-    }
 })();

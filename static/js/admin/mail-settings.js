@@ -28,10 +28,12 @@
         document.getElementById('smtpEnabled').checked = data.enabled;
         ['Host', 'Port', 'Username', 'From', 'Mode'].forEach(name => { document.getElementById('smtp' + name).value = data[name.toLowerCase()] || ''; });
         document.getElementById('smtpPassword').value = '';
-        document.getElementById('smtpPasswordHint').textContent = data.has_password ? '已保存' : '未设置';
-        state.textContent = data.ready ? '已配置' : '未启用 / 配置不完整';
+        document.getElementById('smtpPasswordHint').textContent = data.password_unreadable ? '无法解密' : data.has_password ? '已保存，留空沿用' : '未设置';
+        state.textContent = data.password_unreadable ? '授权码无法解密' : data.ready ? '已启用' : data.enabled ? '配置不完整' : '未启用';
+        if (data.password_unreadable) message('授权码密文仍在。请先恢复升级前的应用密钥；只有找不到原密钥时才需要重新填写授权码。');
         loaded = true;
         fields.disabled = false;
+        return data;
     }
     async function perform(button, action) {
         if (busy || !loaded) return;
@@ -58,8 +60,8 @@
             await request('/admin/api/mail/settings', 'PUT', data);
             document.getElementById('smtpCurrentPassword').value = '';
             document.getElementById('smtpPassword').value = '';
-            await load();
-            message('邮件配置已保存，立即生效。可发送测试邮件检查投递。', true);
+            const saved = await load();
+            if (!saved.password_unreadable) message('邮件配置已保存，立即生效。可发送测试邮件检查投递。', true);
         });
     });
     test.addEventListener('click', async () => {

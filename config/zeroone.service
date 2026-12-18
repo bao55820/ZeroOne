@@ -7,8 +7,8 @@ StartLimitBurst=5
 
 [Service]
 Type=simple
-# 沿用旧站的 Linux 运行账号，复用已有文件权限。全新部署可改为已创建的专用账号。
-User=gin-blog
+# 请先创建专用账号；升级时按实际运行账号调整。
+User=zeroone
 WorkingDirectory=/opt/zeroone
 ExecStart=/bin/bash /opt/zeroone/start.sh run
 Environment=GIN_MODE=release

@@ -1,0 +1,11 @@
+# Adjust the paths and account to match the running service.
+/opt/zeroone/logs/app.log /opt/zeroone/logs/access.log /opt/zeroone/logs/operation.log {
+    su zeroone zeroone
+    daily
+    maxsize 50M
+    rotate 14
+    missingok
+    notifempty
+    compress
+    copytruncate
+}

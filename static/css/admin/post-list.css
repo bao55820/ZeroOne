@@ -48,3 +48,21 @@
     .post-pin-control { min-height:40px; }
 }
 @media (prefers-reduced-motion:reduce) { .post-pin-switch::after { transition:none; } }
+
+.home-pins-dialog {
+    box-sizing:border-box; width:min(620px, calc(100vw - 24px)); max-height:calc(100dvh - 24px);
+    padding:clamp(14px, 4vw, 24px); border:1px solid var(--border, #dde3ed); border-radius:12px;
+    color:var(--text-main, #172033); background:var(--bg-card, #fff);
+    box-shadow:0 16px 48px rgb(15 23 42 / 22%);
+}
+.home-pins-dialog::backdrop { background:rgb(15 23 42 / 48%); }
+.home-pins-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.home-pins-heading h2 { margin:0; font-size:20px; }
+#homePinsHelp, #homePinsStatus { margin:10px 0; font-size:14px; color:var(--text-muted, #475569); }
+.home-pins-list { padding-inline-start:1.5rem; margin:0; }
+.home-pins-list li { padding:8px 0 8px 4px; border-top:1px solid var(--border, #dde3ed); }
+.home-pins-list li > span { display:inline-block; width:calc(100% - 108px); overflow-wrap:anywhere; vertical-align:middle; }
+.home-pins-controls { display:inline-flex; justify-content:flex-end; width:108px; gap:4px; vertical-align:middle; }
+.home-pins-controls button { min-height:36px; white-space:nowrap; }
+.home-pins-list[aria-busy="true"] .home-pins-controls button { opacity:.6; }
+.home-pins-dialog button:focus-visible { outline:2px solid var(--primary, #2563eb); outline-offset:2px; }

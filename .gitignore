@@ -28,3 +28,8 @@
 /.env.*
 /upload/
 /backups/
+/.zeroone-upgrade-backup.*/
+/.upgrade.*/
+
+# Production Nginx configuration
+/gin-blog.conf
